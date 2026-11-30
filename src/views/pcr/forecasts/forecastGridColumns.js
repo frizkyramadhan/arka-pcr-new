@@ -131,6 +131,14 @@ export function buildForecastGridColumns({
       headerName: 'Quarter'
     },
     {
+      flex: 1.35,
+      minWidth: 220,
+      field: 'noBaPcr',
+      headerName: 'Nomor BA PCR',
+      sortable: false,
+      valueFormatter: ({ value }) => value || '—'
+    },
+    {
       flex: 0.9,
       minWidth: 130,
       field: 'status',

@@ -1,9 +1,13 @@
 **Purpose**: Track current work and immediate priorities for APMS (ARKA Plant Management System)
-**Last Updated**: 2026-11-04
+**Last Updated**: 2026-11-30
 
 ## Working On Next
 
 - _(kosong)_
+
+## Recently Completed (PCR Forecast nomor BA PCR)
+
+- `[done] P2: Kolom Nomor BA PCR + filter contains pada BA aktif di list PCR Forecast [forecastGridColumns; ForecastTableHeader; list-query; service.buildListWhere]` (completed: 2026-11-30)
 
 ## Recently Completed (Unit BD History tab)
 
@@ -11,7 +15,8 @@
 
 ## Recently Completed (Rebrand APMS)
 
-- `[done] P0: Rename app ARKA PCR → APMS; basePath /arka-pcr → /apms (lokal); branding login/header/email; auth cover; nginx redirect legacy; upload via apiPath [themeConfig; PageTitleContext; .env.local; deploy/*]` (completed: 2026-11-04)
+- `[done] P0: Deploy PR #49 ke arka-docker: /apms live, redirect /arka-pcr→/apms, BD History unit tab; curl /apms/=200 [3074f7c]` (completed: 2026-11-04)
+- `[done] P0: Rename app ARKA PCR → APMS; basePath production /apms; branding login/header/email; auth cover; nginx redirect legacy; upload via apiPath [themeConfig; PageTitleContext; deploy/*]` (completed: 2026-11-04)
 
 ## Recently Completed (Deploy BD / SAP Employees)
 

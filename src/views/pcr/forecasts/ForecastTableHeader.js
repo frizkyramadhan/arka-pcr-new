@@ -201,6 +201,17 @@ const ForecastTableHeader = ({
               sx={filterFieldSx}
             />
           </Grid>
+          <Grid item xs={12} sm={12} md={4}>
+            <CustomTextField
+              fullWidth
+              size='small'
+              label='Nomor BA PCR'
+              placeholder='e.g. 008/PLT-022C/PCR/IX/2026'
+              value={filters.noBaPcr}
+              onChange={e => onFilterChange('noBaPcr', e.target.value)}
+              sx={filterFieldSx}
+            />
+          </Grid>
           <Grid item xs={12} sm={6} md={2}>
             <SearchableSelect
               fullWidth

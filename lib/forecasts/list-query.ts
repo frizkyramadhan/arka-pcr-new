@@ -67,6 +67,7 @@ export function parseForecastListQuery(searchParams: URLSearchParams): ForecastL
     lifePercent: parseForecastNumericFilter(searchParams.get('lifePercent')),
     ratingSos: emptyToNull(searchParams.get('ratingSos')),
     ratingCbm: emptyToNull(searchParams.get('ratingCbm')),
+    noBaPcr: emptyToNull(searchParams.get('noBaPcr')),
     isWarranty: status === 'WARRANTY' ? true : isWarrantyRaw === '1' ? true : isWarrantyRaw === '0' ? false : null
   }
 }
