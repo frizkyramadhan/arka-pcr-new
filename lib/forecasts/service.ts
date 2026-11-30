@@ -108,6 +108,7 @@ export type ForecastListFilters = {
   lifePercent?: number | null
   ratingSos?: string | null
   ratingCbm?: string | null
+  noBaPcr?: string | null
   isWarranty?: boolean | null
 }
 
@@ -258,6 +259,12 @@ function buildListWhere(session: Session, filters: ForecastListFilters): Prisma.
 
   const baWhere = buildBaPcrStatusWhere(filters.baPcrStatus)
   if (baWhere) andClause(where, baWhere)
+
+  if (filters.noBaPcr) {
+    andClause(where, {
+      baPcrs: { some: { isActive: true, noBaPcr: { contains: filters.noBaPcr } } }
+    })
+  }
 
   return appendSearchWhere(where, filters.search, [
     { unitNo: { contains: filters.search ?? '' } },

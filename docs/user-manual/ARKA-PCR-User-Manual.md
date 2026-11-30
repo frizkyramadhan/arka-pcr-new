@@ -371,7 +371,7 @@ _Gambar 15 — Hour Meters: filter project/unit/tanggal, Add, Import, Export._
 
 ![Daftar PCR Forecast](images/06-forecasts-list.png)
 
-_Gambar 16 — PCR Forecast: filter Quarter/Status/BA PCR/Project/Plan Period, Auto Generate, Add Forecast._
+_Gambar 16 — PCR Forecast: filter mengikuti kolom grid, termasuk Nomor BA PCR, Status, dan BA PCR._
 
 Jika tabel **No rows**, site belum punya Forecast OPEN. Generate dulu atau **Add Forecast** manual.
 

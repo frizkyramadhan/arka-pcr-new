@@ -379,7 +379,7 @@ Alur **Forecasting → BA PCR → Approval → Realisasi** memakai tiga entitas 
 
 **Create/edit UI**: halaman penuh `/forecasts/create` dan `/forecasts/[id]/edit` (bukan modal). Form: `ForecastCreateForm`, `ForecastEditForm`. Query create: `fleetUnitId`, `idMod`, `idRep`, `from` (return path). Convert/submit BA tetap dialog.
 
-**List filter** (`/forecasts`): toolbar mengikuti kolom grid (Model Unit, Unit No, Component, HM, Policy, Life %, SOS, CBM, Plan Periode, Site, Quarter, Status + Warranty). Parse query bersama export Excel: `lib/forecasts/list-query.ts`. Status `WARRANTY` = `isWarranty` saja (bukan `forecastStatus`). Toolbar list: Bulk Refresh + Add Forecast (Auto Generate disembunyikan).
+**List filter** (`/forecasts`): toolbar mengikuti kolom grid (Model Unit, Unit No, Component, HM, Policy, Life %, SOS, CBM, Plan Periode, Site, Quarter, Nomor BA PCR, Status + Warranty, status BA PCR). Nomor BA PCR memfilter `ba_pcr.no_ba_pcr` pada baris aktif (`contains`). Parse query bersama export Excel: `lib/forecasts/list-query.ts`. Status `WARRANTY` = `isWarranty` saja (bukan `forecastStatus`). Toolbar list: Bulk Refresh + Add Forecast (Auto Generate disembunyikan).
 
 **Dokumen lengkap hubungan Forecast ↔ Replacement** (alur `id_rep`, Proceed to Replacement, close normal vs warranty, peran WO SAP): [`docs/forecast-replacement-relationship.md`](./forecast-replacement-relationship.md) · [PDF](./forecast-replacement-relationship.pdf).
 

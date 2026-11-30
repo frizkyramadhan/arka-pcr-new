@@ -32,6 +32,7 @@ describe('parseForecastListQuery', () => {
         ratingSos: 'Urgent',
         ratingCbm: 'ATTENTION',
         planMonth: '2026-07',
+        noBaPcr: '008/PLT-',
         status: 'OPEN'
       })
     )
@@ -45,6 +46,7 @@ describe('parseForecastListQuery', () => {
     expect(filters.ratingSos).toBe('Urgent')
     expect(filters.ratingCbm).toBe('ATTENTION')
     expect(filters.planPeriod).toBe('2026-07-01')
+    expect(filters.noBaPcr).toBe('008/PLT-')
     expect(filters.status).toBe('OPEN')
     expect(filters.isWarranty).toBeNull()
   })

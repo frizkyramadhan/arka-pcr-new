@@ -53,6 +53,7 @@ const ForecastsPage = () => {
     planMonth: '',
     projectCode: '',
     quarter: '',
+    noBaPcr: '',
     status: 'OPEN',
     baPcrStatus: ''
   })
@@ -69,6 +70,7 @@ const ForecastsPage = () => {
     if (filters.ratingCbm) params.ratingCbm = filters.ratingCbm
     if (filters.projectCode) params.projectCode = filters.projectCode
     if (filters.quarter) params.quarter = filters.quarter
+    if (filters.noBaPcr) params.noBaPcr = filters.noBaPcr
     if (filters.status) params.status = filters.status
     if (filters.baPcrStatus) params.baPcrStatus = filters.baPcrStatus
     if (filters.planMonth) {
