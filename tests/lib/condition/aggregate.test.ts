@@ -4,8 +4,10 @@ import {
   computeOverallCondition,
   evaluateInspectionCondition,
   evaluateOverallCondition,
-  evaluateSosCondition
+  evaluateSosCondition,
+  pickDisplaySosRating
 } from '@/lib/condition/aggregate'
+import { displaySosEvalCode, normalizeEvalCodeForStorage, toSingleLetterSosRating } from '@/lib/ratings'
 
 describe('evaluateInspectionCondition', () => {
   it('returns NORMAL for A/B without C or X', () => {
@@ -65,6 +67,36 @@ describe('evaluateOverallCondition', () => {
 
   it('returns null when both sources are empty', () => {
     expect(evaluateOverallCondition({ inspections: [], sosCodes: [] })).toBeNull()
+  })
+})
+
+describe('normalizeEvalCodeForStorage', () => {
+  it('restores eval labels that were truncated to 5 characters', () => {
+    expect(normalizeEvalCodeForStorage('Norma')).toBe('Normal')
+    expect(normalizeEvalCodeForStorage('Atten')).toBe('Attention')
+    expect(normalizeEvalCodeForStorage('Urgen')).toBe('Urgent')
+    expect(normalizeEvalCodeForStorage('A')).toBe('A')
+    expect(displaySosEvalCode('Atten')).toBe('Attention')
+    expect(displaySosEvalCode('NAR')).toBe('NAR')
+  })
+})
+
+describe('pickDisplaySosRating', () => {
+  it('keeps full eval labels, including ones longer than 5 characters', () => {
+    expect(pickDisplaySosRating(['Urgent'])).toBe('Urgent')
+    expect(pickDisplaySosRating(['Attention'])).toBe('Attention')
+    expect(pickDisplaySosRating(['Normal'])).toBe('Normal')
+    expect(pickDisplaySosRating(['A', 'Urgent'])).toBe('Urgent')
+  })
+})
+
+describe('toSingleLetterSosRating', () => {
+  it('maps long eval labels onto the varchar(1) forecast column', () => {
+    expect(toSingleLetterSosRating('A')).toBe('A')
+    expect(toSingleLetterSosRating('Urgent')).toBe('C')
+    expect(toSingleLetterSosRating('Attention')).toBe('B')
+    expect(toSingleLetterSosRating('Normal')).toBe('A')
+    expect(toSingleLetterSosRating('D')).toBe('D')
   })
 })
 

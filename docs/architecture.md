@@ -152,6 +152,8 @@ Production juga punya role custom di luar template (`system_admin`, `auditor`, `
 
 ## Core Domain Models
 
+- **SOS eval di tab unit** — kolom Eval memakai `sos.eval_code` sample terakhir per komponen (`getUnitPcrSummary` + `displaySosEvalCode`). Label `Normal` / `Attention` / `Urgent` tampil utuh, termasuk sisa import yang terpotong 5 karakter (`Norma`, `Atten`, `Urgen` — `Atten` tidak lagi jadi `A`). Recompute menulis kode kanonik ke `condition.sos_rating` VARCHAR(25). Snapshot forecast tetap memetakan label panjang ke satu huruf (`rating_sos` VARCHAR(1)) lewat `toSingleLetterSosRating`.
+
 Lihat `docs/maintenance-monitoring-system.md` §5 untuk ERD lengkap. Ringkasan:
 
 - **units** — Cache dari API eksternal (id, code, model, project_id, project_name)

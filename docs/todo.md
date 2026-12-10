@@ -1,9 +1,13 @@
 **Purpose**: Track current work and immediate priorities for APMS (ARKA Plant Management System)
-**Last Updated**: 2026-11-30
+**Last Updated**: 2026-12-10
 
 ## Working On Next
 
 - _(kosong)_
+
+## Recently Completed (SOS eval + condition sos_rating)
+
+- `[done] P1: Tab SOS menampilkan semua eval code (Urgent/Attention/Normal), bukan hanya A/B/C. condition.sos_rating VARCHAR(25) supaya recompute tidak gagal "column too long" [pcr-summary; ratings.toSingleLetterSosRating; migration 20261210160000]` (completed: 2026-12-10)
 
 ## Recently Completed (PCR Forecast nomor BA PCR)
 

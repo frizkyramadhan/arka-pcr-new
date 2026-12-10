@@ -1,6 +1,7 @@
 import type { UnitSummaryResponse } from '@/types/equipment'
 
 import { prisma } from '@/lib/prisma'
+import { displaySosEvalCode } from '@/lib/ratings'
 import { toIsoDateOnly } from '@/lib/utils/date-only'
 
 type CountMap = Map<number, number>
@@ -27,7 +28,8 @@ export async function getUnitPcrSummary(
     conditionCounts,
     conditions,
     latestInspectionDates,
-    latestSosDates
+    latestSosDates,
+    latestSosRows
   ] = await Promise.all([
     prisma.hm.count({ where: { fleetUnitId, deletedAt: null } }),
     prisma.replacement.groupBy({
@@ -62,6 +64,11 @@ export async function getUnitPcrSummary(
       by: ['idMod'],
       where: { fleetUnitId, deletedAt: null },
       _max: { sampleDate: true }
+    }),
+    prisma.sos.findMany({
+      where: { fleetUnitId, deletedAt: null },
+      select: { idMod: true, evalCode: true },
+      orderBy: [{ sampleDate: 'desc' }, { idSos: 'desc' }]
     })
   ])
 
@@ -75,6 +82,13 @@ export async function getUnitPcrSummary(
     latestInspectionDates.map(row => [row.idMod, toIsoDateOnly(row._max.insDate)])
   )
   const lastSosByMod = new Map(latestSosDates.map(row => [row.idMod, toIsoDateOnly(row._max.sampleDate)]))
+
+  // Eval di tab SOS = kode sample terakhir, termasuk Normal / Attention / Urgent.
+  const latestEvalByMod = new Map<number, string | null>()
+  for (const row of latestSosRows) {
+    if (latestEvalByMod.has(row.idMod)) continue
+    latestEvalByMod.set(row.idMod, displaySosEvalCode(row.evalCode))
+  }
 
   const components = commods.map(commod => {
     const replacementCount = replacementMap.get(commod.idMod) ?? 0
@@ -96,7 +110,7 @@ export async function getUnitPcrSummary(
       conditionCount,
       hasPcrData,
       condition: conditionRow?.condition ?? null,
-      sosRating: conditionRow?.sosRating ?? null,
+      sosRating: latestEvalByMod.get(commod.idMod) ?? conditionRow?.sosRating ?? null,
       fcRating: conditionRow?.fcRating ?? null,
       mpsRating: conditionRow?.mpsRating ?? null,
       viRating: conditionRow?.viRating ?? null,

@@ -39,6 +39,7 @@ import {
   assertCanEditClosedReplacement
 } from '@/lib/replacement/reconcile'
 import { attributeChanges, logActivity } from '@/lib/activity-log'
+import { displaySosEvalCode } from '@/lib/ratings'
 import { deleteStoredFile, saveReplacementReport } from '@/lib/utils/file-storage'
 import { buildPlanPeriodMonthWhere } from '@/lib/forecasts/plan-period-filter'
 import { appendSearchWhere, rowMatchesTextSearch } from '@/lib/utils/list-search'
@@ -926,7 +927,7 @@ export async function listLatestReplacementsByComponentPaginated(
   const latestSosByMod = new Map<number, string | null>()
   for (const row of sosRows) {
     if (!latestSosByMod.has(row.idMod)) {
-      latestSosByMod.set(row.idMod, row.evalCode?.slice(0, 1) ?? null)
+      latestSosByMod.set(row.idMod, displaySosEvalCode(row.evalCode))
     }
   }
 

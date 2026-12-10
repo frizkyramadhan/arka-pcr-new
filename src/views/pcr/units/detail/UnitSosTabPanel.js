@@ -94,8 +94,8 @@ const UnitSosTabPanel = ({ fleetId, unit, isActive }) => {
         valueFormatter: ({ value }) => formatDisplayDate(value)
       },
       {
-        flex: 0.1,
-        minWidth: 80,
+        flex: 0.14,
+        minWidth: 120,
         field: 'sosRating',
         headerName: 'Eval',
         align: 'center',

@@ -1,5 +1,17 @@
 # Project Memory — APMS (ARKA Plant Management System)
 
+## 2026-12-10 — SOS eval panjang (Urgent/Attention) hilang + recompute sos_rating
+
+- RD 100 (`fleet_equipment_id` 587): ENGINE `A` tampil; FINAL DRIVE LH/RH `Urgent` (6) dan TRANSMISSION `Attention` (9) jadi strip karena tab SOS membaca `condition.sos_rating` dan upsert gagal. Kolom live masih VARCHAR(5); hanya ENGINE punya baris condition (`A`).
+- Eval legacy terpotong 5 karakter: `Norma` 3320, `Atten` 1313, `Urgen` 1082. `Atten` ikut huruf pertama jadi `A`. Normalizer sekarang memulihkan prefix itu sebelum cek huruf pertama. Tab SOS memakai eval sample terakhir, bukan `condition.sos_rating`.
+- `condition.sos_rating` dilebarkan ke VARCHAR(25) (migrasi `20261210160000`). Tab SOS sekarang memakai eval sample terakhir. Forecast `rating_sos` tetap VARCHAR(1): `Urgent`→`C`, `Attention`→`B`, `Normal`→`A`.
+- Perlu migrate + rebuild di arka-docker sebelum recompute unit itu berhasil di server.
+
+## 2026-11-04 — Deploy APMS `/apms` + BD History unit tab (PR #49)
+
+- SHA `3074f7c`. Server: compose `NEXT_PUBLIC_BASE_PATH=/apms`, `.env` AUTH/NEXTAUTH → `/apms`, nginx `/apms/` + 301 legacy `/arka-pcr/` → `/apms/`. Rebuild `arka-pcr` + nginx restart. Verify: `/apms/`=200, `/arka-pcr/`=301.
+- Unit detail tab BD History ikut ship (`UnitBreakdownTabPanel`).
+
 ## 2026-11-04 — Rename ARKA PCR → APMS, basePath `/apms`
 
 - Brand UI: `themeConfig.templateName=APMS`, `SITE_NAME`, menu section, auth cover, email `[APMS]`, MAIL_FROM.

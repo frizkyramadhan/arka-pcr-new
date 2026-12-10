@@ -433,7 +433,8 @@ model Condition {
   idMod            Int    @map("id_mod")
   condition        String @db.VarChar(20)
 
-  sosRating String? @map("sos_rating") @db.VarChar(5)
+  // Eval SOS kanonik (A/B/C/D/X/Normal/Attention/Urgent). Attention = 9 karakter.
+  sosRating String? @map("sos_rating") @db.VarChar(25)
   fcRating  String? @map("fc_rating") @db.VarChar(1)
   mpsRating String? @map("mps_rating") @db.VarChar(1)
   viRating  String? @map("vi_rating") @db.VarChar(1)

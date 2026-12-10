@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { toSingleLetterSosRating } from '@/lib/ratings'
 import { resolveLatestReplacementLife } from '@/lib/replacement/latest-life'
 import { getLatestReplacementForComponent } from '@/lib/replacement/cycle'
 
@@ -37,7 +38,9 @@ export async function buildForecastSnapshot(
   const policy = commod.policy ?? 1
   const life = await resolveLatestReplacementLife(fleetUnitId, idMod, policy)
   const latestReplacement = await getLatestReplacementForComponent(fleetUnitId, idMod)
-  const ratingSos = condition?.sosRating ?? latestSos?.evalCode?.slice(0, 1) ?? null
+
+  // rating_sos tetap VARCHAR(1). Eval panjang (Urgent, Attention) jadi huruf severity.
+  const ratingSos = toSingleLetterSosRating(condition?.sosRating ?? latestSos?.evalCode ?? null)
 
   return {
     modelName: equipment.modelName,
