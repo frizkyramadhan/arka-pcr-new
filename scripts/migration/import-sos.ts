@@ -96,7 +96,7 @@ async function main() {
         oilType: columns[7] || null,
         hOil: columns[8] ? Number(columns[8]) : null,
         hUnit: columns[9] ? Number(columns[9]) : null,
-        evalCode: columns[10] ? String(columns[10]).slice(0, 5) : null,
+        evalCode: columns[10] ? String(columns[10]).slice(0, 25) : null,
         recommendation: columns[11] ? String(columns[11]) : null,
         oilChange,
         oilAdded,
