@@ -60,7 +60,9 @@ Satu **Breakdown** = satu episode perbaikan unit (biasanya satu WO SAP). **Posit
 3. **Reports** → **Summary Breakdown** untuk board populasi unit.
 4. **Dashboards** → **DMBD** untuk daily monitoring.
 
-![Menu Breakdowns](images/01-menu-breakdowns.png)
+<p align="center">
+  <img src="images/01-menu-breakdowns.png" alt="Menu Breakdowns" width="80%" />
+</p>
 
 ---
 
@@ -72,7 +74,9 @@ Tombol di kanan baris filter: **Reset**, **Export**, **Import**, **Add**.
 
 Kolom mengikuti laporan harian (Register No, Project, TYPE, UNIT, HM, WO, OPERATOR, STATUS WO, STATUS UNIT, BD CODE, DESCRIPTION, BD DATE, FINISH DATE, DOWN TIME, Component, REMARK, **Action**).
 
-![Daftar Breakdown](images/02-list.png)
+<p align="center">
+  <img src="images/02-list.png" alt="Daftar Breakdown" width="80%" />
+</p>
 
 - Status unit **RFU** = sudah finish.
 - Filter Status unit **RFU** menampilkan hanya yang sudah finish; **BD/OP/SB/AJ** hanya yang masih open dengan posisi itu.
@@ -88,11 +92,15 @@ Wizard **New breakdown**: **Breakdown** → **Activity** (hanya add) → **Creat
 
 Project, Unit, start date/time, hour meter, problem, last operator, dll. Model & serial dari ARKFleet (read-only). Register no = preview sampai disimpan.
 
-![New breakdown — langkah Breakdown](images/04a-add-step-breakdown.png)
+<p align="center">
+  <img src="images/04a-add-step-breakdown.png" alt="New breakdown — langkah Breakdown" width="80%" />
+</p>
 
 Contoh setelah Project / Unit / Problem diisi:
 
-![New breakdown — Breakdown terisi](images/04a-add-step-breakdown-filled.png)
+<p align="center">
+  <img src="images/04a-add-step-breakdown-filled.png" alt="New breakdown — Breakdown terisi" width="80%" />
+</p>
 
 Hour meter diisi otomatis dari pembacaan HM terdekat pada/sebelum tanggal start, lalu boleh diubah.
 
@@ -100,19 +108,25 @@ Hour meter diisi otomatis dari pembacaan HM terdekat pada/sebelum tanggal start,
 
 Activity code, position (BD/OP/SB/AJ), start/end, mechanic, details. Wajib untuk add.
 
-![New breakdown — langkah Activity](images/04b-add-step-activity-filled.png)
+<p align="center">
+  <img src="images/04b-add-step-activity-filled.png" alt="New breakdown — langkah Activity" width="80%" />
+</p>
 
 ### Langkah 3 — Create SAP WO
 
 Centang **Create WO SAP** agar field SAP aktif dan WO dibuat di Service Layer. Tanpa centang: field nonaktif; nomor WO boleh diketik manual (hanya lokal).
 
-![New breakdown — langkah Create SAP WO](images/04c-add-step-sap.png)
+<p align="center">
+  <img src="images/04c-add-step-sap.png" alt="New breakdown — langkah Create SAP WO" width="80%" />
+</p>
 
 ### Langkah 4 — Review
 
 Ringkasan semua isian. Tombol **Save record** (atau **Save and create WO** bila Create WO dicentang).
 
-![New breakdown — langkah Review](images/04d-add-step-review.png)
+<p align="center">
+  <img src="images/04d-add-step-review.png" alt="New breakdown — langkah Review" width="80%" />
+</p>
 
 ---
 
@@ -120,7 +134,9 @@ Ringkasan semua isian. Tombol **Save record** (atau **Save and create WO** bila 
 
 Halaman detail menampilkan status, HM, downtime, BD/finish date, kartu unit, description, dan timeline activity.
 
-![Detail Breakdown](images/05-detail.png)
+<p align="center">
+  <img src="images/05-detail.png" alt="Detail Breakdown" width="80%" />
+</p>
 
 | Tombol | Syarat | Efek |
 | --- | --- | --- |
@@ -134,7 +150,9 @@ Halaman detail menampilkan status, HM, downtime, BD/finish date, kartu unit, des
 
 **Cancel ≠ Delete.** Cancel = tandai dibatalkan (audit tetap ada). Delete = hilangkan record.
 
-![Layout cetak Breakdown](images/06-print.png)
+<p align="center">
+  <img src="images/06-print.png" alt="Layout cetak Breakdown" width="80%" />
+</p>
 
 Halaman print: `/breakdowns/print/[id]` — tombol **Print** / Save as PDF di browser; toolbar tidak ikut tercetak.
 
@@ -144,7 +162,9 @@ Halaman print: `/breakdowns/print/[id]` — tombol **Print** / Save as PDF di br
 
 Di list: **Export** mengunduh Excel mirip kolom seed; **Import** membuka panduan lalu upload file.
 
-![Panduan Import history](images/03-import-guide.png)
+<p align="center">
+  <img src="images/03-import-guide.png" alt="Panduan Import history" width="80%" />
+</p>
 
 Kolom inti seed: `unit_no`, `hm`, `wo_sap`, `status_unit`, `bd_code`, `description`, `bd_date`, `finish_date`, `comp_code`, `remarks`.
 
@@ -158,7 +178,9 @@ Kolom inti seed: `unit_no`, `hm`, `wo_sap`, `status_unit`, `bd_code`, `descripti
 
 Board populasi unit **ACTIVE** per site, dikelompokkan plant group. Pilih **Site** terlebih dahulu.
 
-![Summary Breakdown board](images/07-report-board.png)
+<p align="center">
+  <img src="images/07-report-board.png" alt="Summary Breakdown board" width="80%" />
+</p>
 
 - Unit RFU tetap tampil (tanpa rincian BD).  
 - Kolom BD hanya dari open episode **BD-position** (open AJ tidak membuat board non-RFU).  
@@ -172,9 +194,13 @@ Board populasi unit **ACTIVE** per site, dikelompokkan plant group. Pilih **Site
 
 Filter Period + MTD/YTD, site, plant, category. Kartu status: breakdown / waiting part / under repair / ready. KPI MTTR, MTBF, PA dari data breakdown. Auto refresh default 5 menit.
 
-![Dashboard DMBD](images/08-dashboard-dmbd.png)
+<p align="center">
+  <img src="images/08-dashboard-dmbd.png" alt="Dashboard DMBD" width="80%" />
+</p>
 
-![Chart DMBD](images/09-dashboard-dmbd-charts.png)
+<p align="center">
+  <img src="images/09-dashboard-dmbd-charts.png" alt="Chart DMBD" width="80%" />
+</p>
 
 ---
 

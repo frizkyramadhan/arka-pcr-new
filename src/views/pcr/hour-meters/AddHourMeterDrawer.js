@@ -46,8 +46,6 @@ const schema = yup.object().shape({
     .number()
     .typeError('WH/Day must be a number')
     .integer('WH/Day must be a whole number')
-    .min(0)
-    .max(24)
     .required('WH/Day is required'),
   dateHm: yup.string().trim().required('Date is required')
 })
@@ -182,7 +180,7 @@ const AddHourMeterDrawer = props => {
                 type='number'
                 sx={{ mb: 4 }}
                 label='WH / Day'
-                inputProps={{ min: 0, max: 24 }}
+                inputProps={{ step: 1 }}
                 error={Boolean(errors.whDay)}
                 helperText={errors.whDay?.message}
               />

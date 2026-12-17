@@ -62,7 +62,7 @@ const COLUMN_SPECS = [
   {
     key: 'wh_day',
     label: 'WH/Day',
-    description: 'Working hours per hari (0–24)',
+    description: 'Working hours per hari',
     badge: 'Wajib',
     badgeColor: 'error'
   },

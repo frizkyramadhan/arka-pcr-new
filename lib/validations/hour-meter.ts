@@ -4,7 +4,7 @@ const hourMeterSchemaBase = z.object({
   fleetUnitId: z.coerce.number().int().positive().optional(),
   fleetEquipmentId: z.coerce.number().int().positive().optional(),
   hmUnit: z.coerce.number().nonnegative(),
-  whDay: z.coerce.number().int().min(0).max(24),
+  whDay: z.coerce.number().int(),
   dateHm: z.coerce.date()
 })
 
