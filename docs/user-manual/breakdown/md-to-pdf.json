@@ -2,5 +2,6 @@
   "launch_options": {
     "executablePath": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
     "args": ["--no-sandbox"]
-  }
+  },
+  "css": "img { display: block; margin-left: auto; margin-right: auto; max-width: 80%; height: auto; } p[align=center] { text-align: center; }"
 }
