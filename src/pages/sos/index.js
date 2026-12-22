@@ -304,6 +304,7 @@ const SosListPage = () => {
         fleetModelId={dialogUnit?.model_id}
         latestHmUnit={dialogUnit?.latest_hm_unit ?? null}
         unitOptions={equipments}
+        unitNo={dialogUnit?.unit_no ?? selected?.unitNo ?? null}
         onUnitChange={handleDialogUnitChange}
         onSaved={reload}
       />

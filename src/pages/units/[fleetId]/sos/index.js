@@ -28,6 +28,8 @@ import arkaApi from 'src/utils/arka-api'
 import { apiPath } from 'src/utils/base-path'
 import { conditionImportMessage } from 'src/utils/condition-import'
 import { formatDisplayDate } from 'src/utils/date-format'
+import { filterUnitsByScope } from 'src/utils/project-scope'
+import { unwrapListPayload } from 'src/utils/unwrap-list-payload'
 
 // ** View Components
 import { extractModelComponents, toComponentSelectOptions } from 'src/views/pcr/inspections/componentOptions'
@@ -38,11 +40,13 @@ import SosFilters from 'src/views/pcr/sos/SosFilters'
 import { buildSosActions } from 'src/views/pcr/sos/sosRowActions'
 
 // ** Hooks
+import { useAuth } from 'src/hooks/useAuth'
 import useCan from 'src/hooks/useCan'
 
 const EquipmentSosPage = () => {
   const router = useRouter()
   const { can } = useCan()
+  const { user } = useAuth()
   const { fleetId } = router.query
 
   const canEdit = can('sos.update')
@@ -60,6 +64,8 @@ const EquipmentSosPage = () => {
   const [woNoFilter, setWoNoFilter] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [selected, setSelected] = useState(null)
+  const [dialogUnit, setDialogUnit] = useState(null)
+  const [unitOptions, setUnitOptions] = useState([])
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 })
@@ -124,6 +130,13 @@ const EquipmentSosPage = () => {
   }, [fetchData])
 
   useEffect(() => {
+    arkaApi
+      .get('/fleet/units')
+      .then(res => setUnitOptions(filterUnitsByScope(unwrapListPayload(res.data), user)))
+      .catch(() => setUnitOptions([]))
+  }, [user])
+
+  useEffect(() => {
     setPaginationModel(prev => ({ ...prev, page: 0 }))
   }, [evalFilter, componentFilter, woNoFilter])
 
@@ -168,6 +181,7 @@ const EquipmentSosPage = () => {
         if (action === 'edit') {
           const { data } = await arkaApi.get(`/sos/${row.idSos}`)
           setSelected(data)
+          setDialogUnit(equipment)
           setDrawerOpen(true)
 
           return
@@ -184,7 +198,7 @@ const EquipmentSosPage = () => {
         toast.error(error.response?.data?.error ?? 'Action failed')
       }
     },
-    [fetchData]
+    [fetchData, equipment]
   )
 
   const handleDeleteConfirm = async () => {
@@ -205,12 +219,27 @@ const EquipmentSosPage = () => {
 
   const toggleDrawer = () => {
     setDrawerOpen(prev => !prev)
-    if (drawerOpen) setSelected(null)
+    if (drawerOpen) {
+      setSelected(null)
+      setDialogUnit(null)
+    }
   }
 
   const openAddDrawer = () => {
     setSelected(null)
+    setDialogUnit(null)
     setDrawerOpen(true)
+  }
+
+  const handleDialogUnitChange = async unitId => {
+    if (!unitId) return
+
+    try {
+      const { data } = await arkaApi.get(`/fleet/units/${unitId}`)
+      setDialogUnit(data)
+    } catch (error) {
+      toast.error(error.response?.data?.error ?? 'Failed to load unit')
+    }
   }
 
   const columns = useMemo(
@@ -366,9 +395,12 @@ const EquipmentSosPage = () => {
         open={drawerOpen}
         toggle={toggleDrawer}
         record={selected}
-        fleetUnitId={Number(fleetId)}
-        fleetModelId={equipment?.model_id}
-        latestHmUnit={equipment?.latest_hm_unit ?? null}
+        fleetUnitId={dialogUnit?.id ? Number(dialogUnit.id) : Number(fleetId)}
+        fleetModelId={dialogUnit?.model_id ?? equipment?.model_id}
+        latestHmUnit={dialogUnit?.latest_hm_unit ?? equipment?.latest_hm_unit ?? null}
+        unitOptions={selected ? unitOptions : null}
+        unitNo={dialogUnit?.unit_no ?? equipment?.unit_no ?? selected?.unitNo ?? null}
+        onUnitChange={selected ? handleDialogUnitChange : null}
         onSaved={fetchData}
       />
 
