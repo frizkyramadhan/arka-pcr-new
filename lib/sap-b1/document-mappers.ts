@@ -304,6 +304,7 @@ export function mapServiceCall(raw: SapB1ServiceCallRaw): SapServiceCall | null 
     docNum,
     docEntry: Number(raw.ServiceCallID ?? raw.DocEntry ?? 0),
     subject: String(raw.Subject ?? '').trim(),
+    description: String(raw.Description ?? '').trim() || null,
     status,
     statusLabel: decodeWoStatus(status),
     createDate: String(raw.CreationDate ?? raw.CreateDate ?? ''),

@@ -153,6 +153,10 @@ export default function useServerDataGrid({
       } else {
         applyClientView(normalized.rows, pageModel)
       }
+    } catch {
+      // Interceptor axios sudah menampilkan toast. Jangan biarkan 500 menjadi Unhandled Runtime Error.
+      setRows([])
+      setRowCount(0)
     } finally {
       setLoading(false)
     }

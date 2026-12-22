@@ -152,7 +152,10 @@ Production juga punya role custom di luar template (`system_admin`, `auditor`, `
 
 ## Core Domain Models
 
-- **SOS eval di tab unit** — kolom Eval memakai `sos.eval_code` sample terakhir per komponen (`getUnitPcrSummary` + `displaySosEvalCode`). Label `Normal` / `Attention` / `Urgent` tampil utuh, termasuk sisa import yang terpotong 5 karakter (`Norma`, `Atten`, `Urgen` — `Atten` tidak lagi jadi `A`). Recompute menulis kode kanonik ke `condition.sos_rating` VARCHAR(25). Snapshot forecast tetap memetakan label panjang ke satu huruf (`rating_sos` VARCHAR(1)) lewat `toSingleLetterSosRating`.
+- **SOS / Inspection WO** — `sos.wo_no` dan `inspection.wo_no` VARCHAR(30) nullable. Form memakai `SapDocumentPicker`; nomor yang diketik ikut tersimpan saat Save. List/report membuka detail WO lewat `SapDocumentBadge`. Tidak membuat atau mengubah WO di SAP. Filter **WO No.** ada di `/sos`, `/inspections`, Reports SOS/Inspection, dan halaman unit; query `woNo` memakai `contains` setelah digit dinormalisasi.
+- **SOS / Inspection table** — List operasional dan Reports memakai MUI `DataGrid` seperti Forecast/Breakdown: grid selebar card, scroll horizontal di `virtualScroller`, pagination tetap di lebar card.
+- **SOS / Inspection Excel** — Export (`/api/exports/sos`, `/api/exports/inspections`) menulis kolom yang bisa di-import kembali: Unit No, Component, tanggal tampilan `11 Jan 2025`, eval/rating, dan WO. Kolom `id_mod` tidak ikut diekspor. Import `POST /api/imports/sos` dan `POST /api/imports/inspections` mencocokkan komponen dari nama `Component` pada model unit; file lama yang masih punya `id_mod` tetap diterima. Tanggal: Date/serial Excel, ISO, `dd/mm/yyyy`, `dd-mm-yyyy`, `dd.mm.yyyy`, dan nama bulan EN/ID. Tanggal ambigu memakai dd/mm/yyyy. Baris yang sudah ada (SOS: unit+komponen+tanggal+lab no; Inspection: unit+komponen+type+tanggal) dilewati. Tombol Import ada di `/sos`, `/inspections`, dan halaman unit.
+- **SOS eval di tab unit** — kolom Eval memakai `sos.eval_code` sample terakhir per komponen (`getUnitPcrSummary` + `displaySosEvalCode`). Label `Normal` / `Attention` / `Urgent` tampil utuh, termasuk sisa import yang terpotong 5 karakter (`Norma`, `Atten`, `Urgen` — `Atten` tidak lagi jadi `A`). Export Excel SOS (`/api/exports/sos` dan `/api/exports/sos/[fleetId]`) menulis label yang sama lewat `displaySosEvalCode`. Recompute menulis kode kanonik ke `condition.sos_rating` VARCHAR(25). Snapshot forecast tetap memetakan label panjang ke satu huruf (`rating_sos` VARCHAR(1)) lewat `toSingleLetterSosRating`.
 
 Lihat `docs/maintenance-monitoring-system.md` §5 untuk ERD lengkap. Ringkasan:
 
@@ -296,6 +299,16 @@ graph LR
 - **Widgets**: `src/views/pcr/dashboard/cannibal/*` (+ `CannibalStrategicInsights`).
 - **Logic**: `lib/dashboard/cannibal-stats.ts`, `lib/dashboard/cannibal-achievement.ts`.
 
+## Dashboard (Implementasi Condition)
+
+- **Route**: `/dashboards/condition` — menu Dashboard → Condition. Akses jika user punya salah satu `sos.access`, `inspections.access`, `reports.access`, atau `units.access`. Rule route ini lebih spesifik dari prefix `/dashboards` (`maintenance-dashboard.read`).
+- **API**: `GET /api/dashboard/condition?period=YYYY-MM&mode=MTD|YTD&projectCode=` → `loadConditionDashboard()` di `lib/condition/dashboard-db.ts`. Angka disusun `buildConditionDashboard()` di `lib/condition/dashboard.ts`.
+- **Periode**: MTD = bulan terpilih. YTD = 1 Januari sampai akhir bulan itu, dipotong hari ini. Perbandingan MTD vs bulan sebelumnya; YTD vs tahun sebelumnya sampai bulan yang sama.
+- **KPI periode**: jumlah sample SOS, SOS Urgent, SOS Attention, inspection, inspection C/X. Eval SOS memakai `displaySosEvalCode` / `normalizeEvalCodeForStorage` (termasuk sisa `Urgen` / `Atten`).
+- **Snapshot**: kartu dan mix Condition (NORMAL / ATTENTION / CRITICAL) memakai tabel `condition` saat ini, tidak mengikuti periode.
+- **UI**: `src/pages/dashboards/condition/index.js` — filter Period + MTD/YTD + Site, auto refresh 5 menit, tren SOS/Inspection, mix eval/rating/type/site, tabel SOS attention/urgent, inspection C/X, dan komponen critical/attention. Jika bulan berjalan tidak punya sample, halaman loncat sekali ke bulan data SOS/Inspection terakhir.
+- **Scope**: `resolveProjectFilter` — `000H` / `system.admin` melihat semua site.
+
 ## Business Rules (Ringkasan)
 
 - Hour meter tidak boleh lebih kecil dari histori sebelumnya
@@ -317,7 +330,7 @@ Desain sistem lengkap. **Sistem siap memasuki tahap implementasi.** Lihat `docs/
 - **Template**: Vuexy Next.js Admin Template v1.2.0 (JavaScript, MUI, Pages Router).
 - **Pages & API**: `src/pages/` (routing), `src/pages/api/` (API routes).
 - **Core (jangan diubah)**: `src/@core/` — layouts, theme, components, hooks.
-- **Menu (data)**: `src/navigation/menuConfig.js` (sumber bersama); `src/navigation/vertical/index.js` dan `src/navigation/horizontal/index.js` mengimpor config yang sama (horizontal memfilter `sectionTitle`). Urutan utama: Dashboard → Units → **Replacements** (Forecast `/forecasts`, Actual `/replacements`) → Cannibals → Maintenance → Reports → **Approval** → Administration. Active style: `isNavPathActive` + `NAV_ACTIVE_ALIASES` di `src/@core/layouts/utils.js` (unit replacement detail → Replacements Actual; maintenance add/view/edit → Maintenance Actual).
+- **Menu (data)**: `src/navigation/menuConfig.js` (sumber bersama); `src/navigation/vertical/index.js` dan `src/navigation/horizontal/index.js` mengimpor config yang sama (horizontal memfilter `sectionTitle`). Urutan utama: Dashboard → Units → **Replacements** (Forecast `/forecasts`, Actual `/replacements`) → **Condition** (SOS `/sos`, Inspection `/inspections`) → Cannibals → Maintenance → Reports → **Approval** → Administration. Menu Dashboard → Condition membuka `/dashboards/condition`. Menu Condition memakai `sos.access` dan `inspections.access`. Laporan SOS dan Inspection tetap di Reports. Template `plant_foreman` dan `plant_superintendent` memegang CRUD + `exports.sos` / `exports.inspections`; planner hanya laporan. API list/detail SOS dan Inspection menerima `*.access`, `reports.access`, atau `units.access`. Pilihan project/unit di halaman itu mengikuti project scope user login; `000H` melihat semua unit. Tombol Add SOS / Add Inspection berada di baris aksi kanan bawah filter, bersama Export Excel dan Import Excel, sama seperti Add Forecast. Active style: `isNavPathActive` + `NAV_ACTIVE_ALIASES` di `src/@core/layouts/utils.js` (unit replacement detail → Replacements Actual; maintenance add/view/edit → Maintenance Actual).
 - **Custom layout/ACL**: `src/layouts/components/acl/getHomeRoute.js`.
 - **Auth & RBAC**: NextAuth (`lib/auth-options.ts`) — session berisi `projectCodes`, `roles`, `permissions`; helper `hasPermission` / `hasAnyPermission` di `lib/utils/api-auth.ts`; seed & role template di `lib/rbac/`; client `src/hooks/useCan.js` + `src/context/AuthContext.js`; API routes memakai `requirePermissionOrForbidden`. Nav & page guard: `src/configs/acl.js` (`buildAbilityFromPermissions`), `src/navigation/menuConfig.js`, `src/navigation/route-permissions.js`, `AclGuard.js`. Legacy kolom `user.level`, `project_code`, `sign`, `pcr_sign` dihapus (migration `20260603180000_drop_user_legacy_rbac`).
 - **Views**: `src/views/` — komponen halaman (apps/user, unit, invoice, dll.).
@@ -498,7 +511,7 @@ Integrasi ke SAP Business One Service Layer saat ini dipakai untuk lookup (P/N C
 ### Komponen UI
 
 - `SapMaterialAutocomplete.js` (Cannibal transfer form) — tampilkan `onHand` di option, warna hijau/merah.
-- `src/views/pcr/sap/*` — `SapDocumentBadge`, `SapDocumentChain`, `SapDocumentPicker`, `SapDocumentDetailDrawer`.
+- `src/views/pcr/sap/*` — `SapDocumentBadge`, `SapDocumentChain`, `SapDocumentPicker`, `SapDocumentDetailDrawer`. Detail WO menampilkan `ServiceCalls.Subject` dan `ServiceCalls.Description` (OSCL); Description ada di paling bawah drawer.
 
 ### Reliability (SAP #1, #5) — opsional, UI dihapus 2026-08-12
 

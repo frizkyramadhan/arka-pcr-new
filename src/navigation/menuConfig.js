@@ -27,6 +27,13 @@ const menuConfig = [
         subject: 'breakdown'
       },
       {
+        title: 'Condition',
+        path: '/dashboards/condition',
+        icon: 'tabler:activity',
+        action: 'read',
+        subject: 'condition-dashboard'
+      },
+      {
         title: 'Cannibal',
         path: '/dashboard/cannibal',
         icon: 'tabler:arrows-exchange',
@@ -59,6 +66,14 @@ const menuConfig = [
     children: [
       { title: 'Forecast', path: '/forecasts', icon: 'tabler:chart-dots', action: 'read', subject: 'forecasts' },
       { title: 'Actual', path: '/replacements', icon: 'tabler:tool', action: 'read', subject: 'replacements' }
+    ]
+  },
+  {
+    title: 'Condition',
+    icon: 'tabler:activity',
+    children: [
+      { title: 'SOS', path: '/sos', icon: 'tabler:droplet', action: 'read', subject: 'sos' },
+      { title: 'Inspection', path: '/inspections', icon: 'tabler:clipboard-check', action: 'read', subject: 'inspections' }
     ]
   },
   {

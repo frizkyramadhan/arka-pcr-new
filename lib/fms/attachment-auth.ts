@@ -27,6 +27,11 @@ const WRITE_PERMISSIONS: Record<AttachmentEntityType, string[]> = {
 }
 
 export function requireAttachmentRead(session: Session, entityType: AttachmentEntityType): NextResponse | null {
+  // Foto inspection dibuka dari menu Condition, tab unit, atau laporan.
+  if (entityType === 'INSPECTION') {
+    return requireAnyPermissionOrForbidden(session, ['inspections.access', 'units.access', 'reports.access'])
+  }
+
   return requirePermissionOrForbidden(session, READ_PERMISSION[entityType])
 }
 

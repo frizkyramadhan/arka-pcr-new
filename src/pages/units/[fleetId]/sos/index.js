@@ -26,11 +26,13 @@ import TableRowActions from 'src/@core/components/table-row-actions'
 // ** Utils
 import arkaApi from 'src/utils/arka-api'
 import { apiPath } from 'src/utils/base-path'
+import { conditionImportMessage } from 'src/utils/condition-import'
 import { formatDisplayDate } from 'src/utils/date-format'
 
 // ** View Components
 import { extractModelComponents, toComponentSelectOptions } from 'src/views/pcr/inspections/componentOptions'
 import SosRatingChip from 'src/views/pcr/forecasts/SosRatingChip'
+import { SapDocumentBadge } from 'src/views/pcr/sap'
 import SosDialog from 'src/views/pcr/sos/SosDialog'
 import SosFilters from 'src/views/pcr/sos/SosFilters'
 import { buildSosActions } from 'src/views/pcr/sos/sosRowActions'
@@ -55,6 +57,7 @@ const EquipmentSosPage = () => {
   const [loading, setLoading] = useState(true)
   const [evalFilter, setEvalFilter] = useState('')
   const [componentFilter, setComponentFilter] = useState('')
+  const [woNoFilter, setWoNoFilter] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [selected, setSelected] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
@@ -73,6 +76,7 @@ const EquipmentSosPage = () => {
       }
       if (evalFilter) params.evalCode = evalFilter
       if (componentFilter) params.idMod = componentFilter
+      if (woNoFilter) params.woNo = woNoFilter
 
       const [equipmentRes, sosRes] = await Promise.all([
         arkaApi.get(`/fleet/units/${fleetId}`),
@@ -113,7 +117,7 @@ const EquipmentSosPage = () => {
     } finally {
       setLoading(false)
     }
-  }, [fleetId, evalFilter, componentFilter, paginationModel.page, paginationModel.pageSize])
+  }, [fleetId, evalFilter, componentFilter, woNoFilter, paginationModel.page, paginationModel.pageSize])
 
   useEffect(() => {
     fetchData()
@@ -121,12 +125,13 @@ const EquipmentSosPage = () => {
 
   useEffect(() => {
     setPaginationModel(prev => ({ ...prev, page: 0 }))
-  }, [evalFilter, componentFilter])
+  }, [evalFilter, componentFilter, woNoFilter])
 
   const handleExport = async () => {
     const params = new URLSearchParams({ fleetUnitId: String(fleetId) })
     if (evalFilter) params.set('evalCode', evalFilter)
     if (componentFilter) params.set('idMod', componentFilter)
+    if (woNoFilter) params.set('woNo', woNoFilter)
 
     const response = await fetch(apiPath(`/exports/sos?${params}`))
     const blob = await response.blob()
@@ -148,7 +153,7 @@ const EquipmentSosPage = () => {
 
     try {
       const { data } = await arkaApi.post('/imports/sos', formData)
-      toast.success(`Imported ${data.imported} SOS record(s)`)
+      toast.success(conditionImportMessage(data, 'SOS record(s)'))
       fetchData()
     } catch (error) {
       toast.error(error.response?.data?.error ?? 'Import failed')
@@ -234,6 +239,13 @@ const EquipmentSosPage = () => {
         renderCell: ({ row }) => <SosRatingChip rating={row.evalCode} />
       },
       {
+        flex: 1,
+        minWidth: 130,
+        field: 'woNo',
+        headerName: 'WO No.',
+        renderCell: ({ row }) => <SapDocumentBadge type='wo' docNum={row.woNo} />
+      },
+      {
         flex: 0.9,
         minWidth: 80,
         field: 'hOil',
@@ -310,9 +322,11 @@ const EquipmentSosPage = () => {
             <SosFilters
               evalFilter={evalFilter}
               componentFilter={componentFilter}
+              woNoFilter={woNoFilter}
               componentOptions={componentOptions}
               onEvalChange={setEvalFilter}
               onComponentChange={setComponentFilter}
+              onWoNoChange={setWoNoFilter}
             />
             <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               <Button variant='tonal' color='secondary' onClick={handleExport}>
@@ -333,7 +347,7 @@ const EquipmentSosPage = () => {
           </Box>
           <DataGrid
             autoHeight
-            sx={{ width: '100%' }}
+            sx={{ width: '100%', '& .MuiDataGrid-columnHeaders': { borderRadius: 0 } }}
             rows={rows}
             rowCount={rowCount}
             columns={columns}

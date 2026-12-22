@@ -17,7 +17,18 @@ export type SosListFilters = {
   projectCode?: string | null
   sampleDateFrom?: string | null
   sampleDateTo?: string | null
+  woNo?: string | null
   search?: string | null
+}
+
+/** Ambil digit nomor WO; input seperti "WO# 265157318" tetap cocok. */
+function normalizeWoNoFilter(value: string | null | undefined): string | null {
+  const trimmed = value?.trim()
+  if (!trimmed) return null
+
+  const digits = trimmed.replace(/\D/g, '')
+
+  return digits || trimmed
 }
 
 const sosInclude = {
@@ -43,6 +54,9 @@ function buildListWhere(session: Session, filters: SosListFilters): Prisma.SosWh
   if (filters.idMod) where.idMod = filters.idMod
   if (filters.evalCode) where.evalCode = filters.evalCode
 
+  const woNo = normalizeWoNoFilter(filters.woNo)
+  if (woNo) where.woNo = { contains: woNo }
+
   const sampleDateFrom = parseOptionalDate(filters.sampleDateFrom)
   const sampleDateTo = parseOptionalDate(filters.sampleDateTo)
 
@@ -57,6 +71,7 @@ function buildListWhere(session: Session, filters: SosListFilters): Prisma.SosWh
     { unitNo: { contains: filters.search ?? '' } },
     { labNo: { contains: filters.search ?? '' } },
     { evalCode: { contains: filters.search ?? '' } },
+    { woNo: { contains: filters.search ?? '' } },
     { projectCode: { contains: filters.search ?? '' } },
     { commod: { comp: { compDesc: { contains: filters.search ?? '' } } } }
   ])
@@ -124,6 +139,8 @@ function buildSosOrderBy(sortField?: string | null, sortOrder?: 'asc' | 'desc' |
       return [{ sampleDate: direction }, { unitNo: 'asc' }, { idSos: direction }]
     case 'labNo':
       return [{ labNo: direction }, { sampleDate: 'desc' }, { unitNo: 'asc' }, { idSos: direction }]
+    case 'woNo':
+      return [{ woNo: direction }, { sampleDate: 'desc' }, { unitNo: 'asc' }, { idSos: direction }]
     case 'idSos':
       return [{ idSos: direction }]
     case 'compDesc':
@@ -218,6 +235,7 @@ export async function createSosRecord(session: Session, input: SosCreateInput, c
       projectCode: row.projectCode,
       idMod: row.idMod,
       evalCode: row.evalCode,
+      woNo: row.woNo,
       sampleDate: row.sampleDate,
       type: row.type,
       compDesc: row.commod?.comp?.compDesc ?? null
@@ -279,6 +297,7 @@ export async function updateSosRecord(session: Session, idSos: number, input: So
       projectCode: row.projectCode,
       idMod: row.idMod,
       evalCode: row.evalCode,
+      woNo: row.woNo,
       sampleDate: row.sampleDate,
       type: row.type,
       compDesc: row.commod?.comp?.compDesc ?? null
@@ -288,6 +307,7 @@ export async function updateSosRecord(session: Session, idSos: number, input: So
         unitNo: existing.unitNo,
         idMod: existing.idMod,
         evalCode: existing.evalCode,
+        woNo: existing.woNo,
         sampleDate: existing.sampleDate,
         type: existing.type
       },
@@ -295,6 +315,7 @@ export async function updateSosRecord(session: Session, idSos: number, input: So
         unitNo: row.unitNo,
         idMod: row.idMod,
         evalCode: row.evalCode,
+        woNo: row.woNo,
         sampleDate: row.sampleDate,
         type: row.type
       }

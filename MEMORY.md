@@ -1,5 +1,25 @@
 # Project Memory — APMS (ARKA Plant Management System)
 
+## 2026-12-22 — Menu Condition: SOS dan Inspection
+
+- SOS dan Inspection sebelumnya hanya di Reports (baca) dan tab unit. Menu **Condition** membuka `/sos` dan `/inspections` untuk kerja operasional.
+- Halaman memakai filter report (project/unit/component) plus aksi tambah/ubah/hapus. Add SOS / Add Inspection tetap aktif tanpa filter unit; unit dipilih di dialog. Dialog tetap butuh `fleetUnitId` dan `model_id` sebelum submit.
+- Pilihan project/unit di SOS dan Inspection mengikuti project scope user login. `000H` melihat semua unit; user site hanya unit project assignment-nya.
+- Tombol Add SOS / Add Inspection ada di baris aksi kanan bawah filter, sama seperti Add Forecast / Create BA. Export Excel ikut di baris itu.
+- Export Excel SOS menulis Evaluation Code utuh (`Normal` / `Attention` / `Urgent`) lewat `displaySosEvalCode`. Kolom DB sudah VARCHAR(25); nilai `Norma` / `Atten` / `Urgen` adalah sisa import lama yang terpotong 5 karakter, bukan batas kolom saat ini.
+- SOS dan Inspection punya `wo_no` nullable. Form memilih nomor lewat SAP picker; nomor yang diketik ikut tersimpan meski opsi dropdown belum diklik. Klik nomor di list membuka detail WO SAP. Tidak create/update WO dari SOS/Inspection.
+- Detail WO SAP menampilkan `OSCL.Description` di paling bawah drawer. Lookup `GET /api/sap/documents?type=wo` ikut `$select=Description`.
+- ACL: `sos.access` → subject `sos`, `inspections.access` → subject `inspections`. Route `/reports/sos` tidak bentrok dengan prefix `/sos`.
+- Role operasional `plant_foreman` dan `plant_superintendent` sudah punya CRUD + export SOS/Inspection. Planner tetap hanya `reports.access` (laporan, tanpa menu Condition).
+- GET `/api/sos` dan `/api/inspections` sekarang menolak user tanpa `*.access` / `reports.access` / `units.access`. Export memakai `exports.sos` / `exports.inspections` (atau reports/units).
+- Export Excel SOS/Inspection sekarang bisa di-import kembali. Import SOS lama gagal karena header export (`Sample Date`, `Evaluation Code`, `WO No.`) dan tidak ada `id_mod`. Inspection sebelumnya tidak punya import. Parser tanggal menerima format export `11 Jan 2025`, ISO, locale dd/mm, serial Excel, dan nama bulan. Re-import file yang sama melewati record yang sudah ada, tidak menduplikasi.
+- Export SOS/Inspection tidak lagi menulis kolom `id_mod`. Import mencocokkan komponen dari nama `Component` pada model unit; file lama yang masih berisi `id_mod` tetap bisa diimpor.
+- Filter **WO No.** ditambahkan di SOS/Inspection operasional, Reports, dan halaman unit. Query `woNo` di list dan export memakai `contains` setelah mengambil digit, jadi `WO# 265157318` tetap ketemu.
+- Tabel SOS/Inspection sebelumnya memakai `ReportDataGrid` dengan `minWidth` di seluruh grid, sehingga pagination ikut melebar dan terpotong saat scroll horizontal. Sekarang memakai `DataGrid` seperti Forecast/Breakdown: kolom yang di-scroll, pagination tetap di lebar card.
+- Dashboard Condition ada di `/dashboards/condition` (menu Dashboard → Condition). SOS/Inspection mengikuti Period + MTD/YTD + Site seperti DMBD. Snapshot Condition selalu status saat ini. Route dijaga `anyOf` sos/inspections/reports/units supaya tidak tertelan prefix `/dashboards` → `maintenance-dashboard.read`. Sample SOS terakhir di data lokal ada di 2025; jika bulan berjalan kosong, halaman loncat sekali ke bulan data terakhir.
+- Buka `/inspections` dari dashboard All Site sempat menampilkan Unhandled Runtime Error Axios 500. `useServerDataGrid` tidak menangkap gagalnya GET list, jadi overlay Next muncul. Dev server juga sempat OOM lalu restart saat compile `/inspections`. Hook sekarang menelan error fetch; GET `/api/inspections` mengembalikan JSON 500.
+
+
 ## 2026-12-10 — SOS eval panjang (Urgent/Attention) hilang + recompute sos_rating
 
 - RD 100 (`fleet_equipment_id` 587): ENGINE `A` tampil; FINAL DRIVE LH/RH `Urgent` (6) dan TRANSMISSION `Attention` (9) jadi strip karena tab SOS membaca `condition.sos_rating` dan upsert gagal. Kolom live masih VARCHAR(5); hanya ENGINE punya baris condition (`A`).

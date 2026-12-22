@@ -340,6 +340,8 @@ model Sos {
   hOil             Decimal? @map("h_oil") @db.Decimal(12, 2)
   hUnit            Decimal? @map("h_unit") @db.Decimal(12, 2)
   evalCode         String?  @map("eval_code") @db.VarChar(25)
+  // Nomor WO SAP (Service Call DocNum). Kosong bila sample tidak ditautkan ke WO.
+  woNo             String?  @map("wo_no") @db.VarChar(30)
   recommendation   String?  @db.Text
   oilChange        Boolean? @default(false) @map("oil_change")
   oilAdded         Decimal? @map("oil_added") @db.Decimal(8, 3)
@@ -396,6 +398,7 @@ model Sos {
 
   @@index([fleetUnitId, idMod, sampleDate])
   @@index([projectCode])
+  @@index([woNo])
   @@map("sos")
 }
 
@@ -407,6 +410,8 @@ model Inspection {
   insDate          DateTime @map("ins_date") @db.Date
   insHm            Int?     @map("ins_hm")
   rating           String   @db.VarChar(1)
+  // Nomor WO SAP (Service Call DocNum). Kosong bila inspection tidak ditautkan ke WO.
+  woNo             String?  @map("wo_no") @db.VarChar(30)
 
   unitNo      String   @map("unit_no") @db.VarChar(20)
   projectCode String   @map("project_code") @db.VarChar(10)
@@ -424,6 +429,7 @@ model Inspection {
   @@index([fleetUnitId, idMod, type])
   @@index([insDate])
   @@index([projectCode])
+  @@index([woNo])
   @@map("inspection")
 }
 

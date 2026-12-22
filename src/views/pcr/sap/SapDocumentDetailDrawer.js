@@ -296,6 +296,17 @@ const renderDocumentBody = (data, type, miDetails, miDetailsLoading, focusMiDocN
           value={`${formatDisplayDate(data.malStartDate)} ${data.malStartTime ?? ''}`.trim() || '—'}
         />
         <RelatedList title='Related MR' type='mr' items={data.relatedMrs} />
+        <Box sx={{ py: 1, mt: 1 }}>
+          <Typography variant='body2' sx={{ color: 'text.secondary', mb: 0.5 }}>
+            Description
+          </Typography>
+          <Typography
+            variant='body2'
+            sx={{ fontWeight: 600, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+          >
+            {data.description || '—'}
+          </Typography>
+        </Box>
       </>
     )
   }

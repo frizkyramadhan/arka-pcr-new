@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react'
 import Card from '@mui/material/Card'
 import Grid from '@mui/material/Grid'
 import Typography from '@mui/material/Typography'
+import { DataGrid } from '@mui/x-data-grid'
 
 // ** Third Party Imports
 import toast from 'react-hot-toast'
@@ -21,7 +22,6 @@ import { downloadExport } from 'src/utils/export-download'
 import useReportPage from 'src/hooks/useReportPage'
 
 // ** View Components
-import ReportDataGrid from 'src/views/pcr/reports/ReportDataGrid'
 import ReportTableHeader from 'src/views/pcr/reports/ReportTableHeader'
 import { buildSosReportColumns } from 'src/views/pcr/reports/reportGridColumns'
 import { SOS_EVAL_OPTIONS } from 'src/views/pcr/sos/sosEvalOptions'
@@ -32,15 +32,17 @@ const SosReportPage = () => {
   const [evalFilter, setEvalFilter] = useState('')
   const [sampleDateFrom, setSampleDateFrom] = useState('')
   const [sampleDateTo, setSampleDateTo] = useState('')
+  const [woNoFilter, setWoNoFilter] = useState('')
 
   const domainFilterParams = useMemo(() => {
     const params = {}
     if (evalFilter) params.evalCode = evalFilter
     if (sampleDateFrom) params.sampleDateFrom = sampleDateFrom
     if (sampleDateTo) params.sampleDateTo = sampleDateTo
+    if (woNoFilter) params.woNo = woNoFilter
 
     return params
-  }, [evalFilter, sampleDateFrom, sampleDateTo])
+  }, [evalFilter, sampleDateFrom, sampleDateTo, woNoFilter])
 
   const {
     projects,
@@ -91,7 +93,7 @@ const SosReportPage = () => {
           <ReportTableHeader
             search={search}
             onSearchChange={setSearch}
-            searchPlaceholder='Search unit no, component, lab no, evaluation code…'
+            searchPlaceholder='Search unit no, component, lab no, evaluation code, WO no…'
             showProjectFilter={showProjectFilter}
             projects={projects}
             projectCode={projectCode}
@@ -135,11 +137,23 @@ const SosReportPage = () => {
                 options={EVAL_OPTIONS.map(code => ({ value: code, label: code || 'All' }))}
               />
             </Grid>
+            <Grid item xs={12} sm={6} md={4} lg={2}>
+              <CustomTextField
+                fullWidth
+                size='small'
+                label='WO No.'
+                placeholder='Search WO no…'
+                value={woNoFilter}
+                onChange={e => setWoNoFilter(e.target.value)}
+              />
+            </Grid>
           </ReportTableHeader>
-          <ReportDataGrid
+          <DataGrid
+            autoHeight
             columns={columns}
             getRowId={row => row.idSos}
-            minWidth={1200}
+            disableRowSelectionOnClick
+            sx={{ '& .MuiDataGrid-columnHeaders': { borderRadius: 0 } }}
             {...serverGridProps}
           />
         </Card>

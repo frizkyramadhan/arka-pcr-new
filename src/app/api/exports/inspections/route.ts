@@ -2,11 +2,12 @@ import type { NextRequest } from 'next/server'
 import ExcelJS from 'exceljs'
 import { NextResponse } from 'next/server'
 
+import { INSPECTION_SUMMARY_EXPORT_COLUMNS, inspectionExportRow } from '@/lib/inspection/excel'
 import { getInspectionTypeByCode } from '@/lib/inspection/types'
 import { listInspectionRecords } from '@/lib/inspection/service'
 import { normalizeEvalCode, RATING_EXCEL_COLOR, type SosRating } from '@/lib/ratings'
+import { requireInspectionExport } from '@/lib/rbac/condition-record-access'
 import { requireSession } from '@/lib/utils/api-auth'
-import { formatDisplayDate } from '@/lib/utils/date-only'
 import { parseListSearch } from '@/lib/utils/list-search'
 
 function applyRatingColor(cell: ExcelJS.Cell, rating: string | null | undefined) {
@@ -25,6 +26,9 @@ export async function GET(request: NextRequest) {
   const session = await requireSession(request)
   if (session instanceof NextResponse) return session
 
+  const forbidden = requireInspectionExport(session)
+  if (forbidden) return forbidden
+
   const { searchParams } = request.nextUrl
   const type = searchParams.get('type')
 
@@ -39,6 +43,7 @@ export async function GET(request: NextRequest) {
         : null,
     insDateFrom: searchParams.get('insDateFrom'),
     insDateTo: searchParams.get('insDateTo'),
+    woNo: searchParams.get('woNo'),
     search: parseListSearch(searchParams)
   })
 
@@ -46,30 +51,14 @@ export async function GET(request: NextRequest) {
   const workbook = new ExcelJS.Workbook()
   const sheet = workbook.addWorksheet(typeMeta?.label ?? 'Inspections')
 
-  sheet.columns = [
-    { header: 'Project', key: 'projectCode', width: 10 },
-    { header: 'Inspection Date', key: 'insDate', width: 14 },
-    { header: 'Unit No', key: 'unitNo', width: 12 },
-    { header: 'Component', key: 'compDesc', width: 20 },
-    { header: 'Hour Meter', key: 'insHm', width: 12 },
-    { header: 'Inspection Type', key: 'type', width: 16 },
-    { header: 'Rating', key: 'rating', width: 10 }
-  ]
-
+  sheet.columns = INSPECTION_SUMMARY_EXPORT_COLUMNS
   sheet.getRow(1).font = { bold: true }
 
-  for (const row of rows) {
-    const excelRow = sheet.addRow({
-      projectCode: row.projectCode,
-      insDate: formatDisplayDate(row.insDate),
-      unitNo: row.unitNo,
-      compDesc: row.commod?.comp?.compDesc ?? '',
-      insHm: row.insHm ?? '',
-      type: row.type,
-      rating: row.rating ?? ''
-    })
+  const ratingColumn = INSPECTION_SUMMARY_EXPORT_COLUMNS.findIndex(column => column.key === 'rating') + 1
 
-    applyRatingColor(excelRow.getCell(7), row.rating)
+  for (const row of rows) {
+    const excelRow = sheet.addRow(inspectionExportRow(row))
+    applyRatingColor(excelRow.getCell(ratingColumn), row.rating)
   }
 
   const buffer = await workbook.xlsx.writeBuffer()

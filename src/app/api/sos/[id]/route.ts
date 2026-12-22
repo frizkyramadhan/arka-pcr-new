@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 
 import { deleteSosRecord, getSosById, updateSosRecord } from '@/lib/sos/service'
 import { sosUpdateSchema } from '@/lib/validations/sos'
+import { requireSosRead } from '@/lib/rbac/condition-record-access'
 import { requirePermissionOrForbidden, requireSession } from '@/lib/utils/api-auth'
 
 type RouteContext = {
@@ -12,6 +13,9 @@ type RouteContext = {
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const session = await requireSession(request)
   if (session instanceof NextResponse) return session
+
+  const forbidden = requireSosRead(session)
+  if (forbidden) return forbidden
 
   const idSos = Number(params.id)
   const row = await getSosById(session, idSos)

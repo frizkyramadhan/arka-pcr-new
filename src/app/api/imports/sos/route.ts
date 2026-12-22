@@ -1,43 +1,36 @@
+/**
+ * Import Excel SOS — menerima file hasil export (kolom Component) dan template lama.
+ * Baris yang sudah ada (unit + komponen + tanggal + lab no) dilewati.
+ */
 import type { NextRequest } from 'next/server'
 import ExcelJS from 'exceljs'
 import { NextResponse } from 'next/server'
 
-import { resolveEquipmentByUnitNo } from '@/lib/hour-meter/service'
+import {
+  cellNumber,
+  cellText,
+  isRowEmpty,
+  parseBooleanCell,
+  parseRowDate,
+  readSheetHeaders,
+  resolveIdMod,
+  sameCalendarDate,
+  sosHeaderColumn,
+  unwrapExcelCell
+} from '@/lib/condition/excel-import'
+import { loadModelCommodities, resolveImportUnit } from '@/lib/condition/excel-import-db'
+import { ensureEquipmentCache } from '@/lib/hour-meter/service'
+import { prisma } from '@/lib/prisma'
+import { SOS_DECIMAL_FIELDS, SOS_FIELD_GROUPS } from '@/lib/sos/field-groups'
 import { createSosRecord } from '@/lib/sos/service'
-import { SOS_DECIMAL_FIELDS } from '@/lib/sos/field-groups'
 import { sosCreateSchema } from '@/lib/validations/sos'
 import { requirePermissionOrForbidden, requireSession } from '@/lib/utils/api-auth'
 
 const MAX_FILE_SIZE = (Number(process.env.MAX_UPLOAD_SIZE_MB) || 10) * 1024 * 1024
 
-function parseHeaderIndex(headers: string[], candidates: string[]) {
-  return headers.findIndex(header => candidates.includes(header))
-}
-
-function parseExcelDate(value: unknown): Date | null {
-  if (value instanceof Date) return value
-  if (typeof value === 'number') {
-    const excelEpoch = new Date(Date.UTC(1899, 11, 30))
-    const date = new Date(excelEpoch.getTime() + value * 86400000)
-
-    return Number.isNaN(date.getTime()) ? null : date
-  }
-
-  const parsed = new Date(String(value))
-
-  return Number.isNaN(parsed.getTime()) ? null : parsed
-}
-
-function parseBoolean(value: unknown) {
-  if (value === null || value === undefined || value === '') return false
-  const text = String(value).trim().toLowerCase()
-
-  return ['1', 'true', 'yes', 'y'].includes(text)
-}
-
-function headerToField(header: string): string {
-  return header.replace(/\s+/g, '_').replace(/_([a-z])/g, (_, c) => c.toUpperCase())
-}
+const SOS_TEXT_FIELDS = SOS_FIELD_GROUPS.flatMap(group =>
+  group.fields.filter(field => field.type !== 'number' && field.type !== 'boolean').map(field => field.name)
+)
 
 export async function POST(request: NextRequest) {
   const session = await requireSession(request)
@@ -67,89 +60,109 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Worksheet not found' }, { status: 400 })
   }
 
-  const headerRow = sheet.getRow(1)
-  const rawHeaders = Array.isArray(headerRow.values) ? headerRow.values.slice(1) : []
-
-  const headers = rawHeaders
-    .filter(value => value !== null && value !== undefined)
-    .map(value => String(value).trim().toLowerCase())
-
-  const defaultFleetId = fleetUnitIdRaw ? Number(fleetUnitIdRaw) : null
-  const unitNoIndex = parseHeaderIndex(headers, ['unit_no', 'unit no', 'unit'])
-  const fleetIdIndex = parseHeaderIndex(headers, ['fleet_equipment_id', 'fleet_id', 'id_unit'])
-  const idModIndex = parseHeaderIndex(headers, ['id_mod', 'model_component_id'])
-  const sampleDateIndex = parseHeaderIndex(headers, ['sample_date', 'sample date', 'date'])
-
-  if (sampleDateIndex === -1) {
+  const headers = readSheetHeaders(sheet)
+  const sampleDateColumn = sosHeaderColumn(headers, 'sampleDate')
+  if (sampleDateColumn < 0) {
     return NextResponse.json({ error: 'Missing sample_date column' }, { status: 400 })
   }
 
+  const defaultFleetId = fleetUnitIdRaw ? Number(fleetUnitIdRaw) : null
+  const unitNoColumn = sosHeaderColumn(headers, 'unitNo')
+  const fleetIdColumn = sosHeaderColumn(headers, 'fleetUnitId')
+  const idModColumn = sosHeaderColumn(headers, 'idMod')
+  const componentColumn = sosHeaderColumn(headers, 'component')
+  if (componentColumn < 0 && idModColumn < 0) {
+    return NextResponse.json({ error: 'Missing Component column' }, { status: 400 })
+  }
+  const commodCache = new Map<number, Awaited<ReturnType<typeof loadModelCommodities>>>()
+
   let imported = 0
+  let skipped = 0
   const errors: string[] = []
 
   for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber += 1) {
     const row = sheet.getRow(rowNumber)
-    const sampleDate = parseExcelDate(row.getCell(sampleDateIndex + 1).value)
+    if (isRowEmpty(row, headers)) continue
 
-    if (!sampleDate) continue
-
-    let fleetUnitId = defaultFleetId
-
-    if (fleetIdIndex >= 0) {
-      const raw = row.getCell(fleetIdIndex + 1).value
-      fleetUnitId = raw ? Number(raw) : fleetUnitId
+    const parsedDate = parseRowDate(row, sampleDateColumn)
+    if (!parsedDate.ok) {
+      errors.push(`Row ${rowNumber}: ${parsedDate.message}`)
+      continue
     }
 
-    if (!fleetUnitId && unitNoIndex >= 0) {
-      const unitNo = String(row.getCell(unitNoIndex + 1).value ?? '').trim()
-      const equipment = await resolveEquipmentByUnitNo(session, unitNo)
-      fleetUnitId = equipment?.fleetUnitId ?? null
-    }
-
+    const fleetUnitId = await resolveImportUnit(session, row, unitNoColumn, fleetIdColumn, defaultFleetId)
     if (!fleetUnitId) {
       errors.push(`Row ${rowNumber}: equipment not resolved`)
       continue
     }
 
-    let idMod: number | null = null
-    if (idModIndex >= 0) {
-      const raw = row.getCell(idModIndex + 1).value
-      idMod = raw ? Number(raw) : null
+    let equipment
+    try {
+      equipment = await ensureEquipmentCache(fleetUnitId, session)
+    } catch (error) {
+      errors.push(`Row ${rowNumber}: ${error instanceof Error ? error.message : 'equipment not resolved'}`)
+      continue
     }
 
-    if (!idMod) {
-      errors.push(`Row ${rowNumber}: missing id_mod`)
+    if (!commodCache.has(equipment.fleetModelId)) {
+      commodCache.set(equipment.fleetModelId, await loadModelCommodities(equipment.fleetModelId))
+    }
+
+    const resolved = resolveIdMod(
+      commodCache.get(equipment.fleetModelId) ?? [],
+      idModColumn > 0 ? cellNumber(row, idModColumn) : null,
+      componentColumn > 0 ? cellText(row, componentColumn) : ''
+    )
+    if ('error' in resolved) {
+      errors.push(`Row ${rowNumber}: ${resolved.error}`)
       continue
     }
 
     const payload: Record<string, unknown> = {
       fleetUnitId,
-      idMod,
-      sampleDate
+      idMod: resolved.idMod,
+      sampleDate: parsedDate.date
     }
 
-    for (let i = 0; i < headers.length; i += 1) {
-      const header = headers[i]
-      const cellValue = row.getCell(i + 1).value
-      if (cellValue === null || cellValue === undefined || cellValue === '') continue
+    for (const field of [...SOS_TEXT_FIELDS, ...SOS_DECIMAL_FIELDS, 'oilChange', 'woNo']) {
+      if (field === 'sampleDate') continue
 
-      const field = headerToField(header)
-      if (['unitNo', 'fleetUnitId', 'idMod', 'sampleDate'].includes(field)) continue
+      const column = sosHeaderColumn(headers, field)
+      if (column < 0) continue
+
+      const raw = unwrapExcelCell(row.getCell(column).value)
+      if (raw === null || raw === undefined || raw === '') continue
 
       if (SOS_DECIMAL_FIELDS.includes(field)) {
-        payload[field] = Number(cellValue)
+        const number = cellNumber(row, column)
+        if (number !== null) payload[field] = number
       } else if (field === 'oilChange') {
-        payload[field] = parseBoolean(cellValue)
-      } else if (field === 'oilAdded') {
-        payload[field] = Number(cellValue)
+        payload[field] = parseBooleanCell(raw)
       } else {
-        payload[field] = String(cellValue)
+        payload[field] = String(raw).trim()
       }
     }
 
     const parsed = sosCreateSchema.safeParse(payload)
     if (!parsed.success) {
       errors.push(`Row ${rowNumber}: invalid data`)
+      continue
+    }
+
+    const labNo = parsed.data.labNo?.trim() || null
+
+    const existingRows = await prisma.sos.findMany({
+      where: {
+        deletedAt: null,
+        fleetUnitId,
+        idMod: resolved.idMod,
+        ...(labNo ? { labNo } : { OR: [{ labNo: null }, { labNo: '' }] })
+      },
+      select: { sampleDate: true }
+    })
+
+    if (existingRows.some(existing => sameCalendarDate(existing.sampleDate, parsed.data.sampleDate))) {
+      skipped += 1
       continue
     }
 
@@ -161,9 +174,9 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  if (imported === 0) {
+  if (imported === 0 && skipped === 0) {
     return NextResponse.json({ error: 'No valid rows imported', details: errors }, { status: 400 })
   }
 
-  return NextResponse.json({ imported, errors })
+  return NextResponse.json({ imported, skipped, errors })
 }

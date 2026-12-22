@@ -26,6 +26,7 @@ import { notifyApiError } from 'src/utils/api-error-alert'
 import { toIsoDateOnly } from 'src/utils/date-format'
 
 import EntityAttachmentsSection from 'src/views/fms/EntityAttachmentsSection'
+import { SapDocumentPicker } from 'src/views/pcr/sap'
 import {
   INSPECTION_TYPE_CODES,
   INSPECTION_TYPE_OPTIONS
@@ -66,7 +67,16 @@ const buildSchema = () =>
       .string()
       .transform(value => (value === '' ? null : value))
       .nullable(),
-    rating: yup.string().oneOf(RATING_OPTIONS).required('Rating is required')
+    rating: yup.string().oneOf(RATING_OPTIONS).required('Rating is required'),
+    woNo: yup
+      .string()
+      .transform(value => {
+        const digits = String(value ?? '').replace(/\D/g, '')
+
+        return digits === '' ? null : digits
+      })
+      .nullable()
+      .max(30)
   })
 
 const mapInspectionToForm = record => ({
@@ -74,7 +84,8 @@ const mapInspectionToForm = record => ({
   idMod: record.idMod != null ? String(record.idMod) : '',
   insDate: toIsoDateOnly(record.insDate) ?? '',
   insHm: record.insHm != null && record.insHm !== '' ? String(record.insHm) : '',
-  rating: record.rating ?? 'A'
+  rating: record.rating ?? 'A',
+  woNo: record.woNo ?? ''
 })
 
 const buildDefaultValues = (inspectionType, latestHmUnit) => ({
@@ -82,7 +93,8 @@ const buildDefaultValues = (inspectionType, latestHmUnit) => ({
   idMod: '',
   insDate: toIsoDateOnly(new Date()) ?? '',
   insHm: latestHmUnit != null ? String(latestHmUnit) : '',
-  rating: 'A'
+  rating: 'A',
+  woNo: ''
 })
 
 const InspectionDrawer = ({
@@ -93,12 +105,17 @@ const InspectionDrawer = ({
   fleetModelId,
   inspectionType = null,
   latestHmUnit = null,
+  unitOptions = null,
+  onUnitChange = null,
   onSaved
 }) => {
   const { can } = useCan()
   const canUploadAttachments = can('inspections.create') || can('inspections.update')
   const canDeleteAttachments = can('inspections.update') || can('inspections.create')
   const attachmentsRef = useRef(null)
+
+  // Typed WO digits stay here until Save; picker does not commit until an option is chosen.
+  const woNoDraftRef = useRef('')
 
   const isEdit = Boolean(inspection?.idIns)
 
@@ -138,18 +155,19 @@ const InspectionDrawer = ({
 
       return
     }
-    reset(
-      isEdit
-        ? mapInspectionToForm(inspection)
-        : {
-            ...buildDefaultValues(inspectionType, latestHmUnit),
-            type: inspectionType ?? ''
-          }
-    )
+
+    const nextValues = isEdit
+      ? mapInspectionToForm(inspection)
+      : {
+          ...buildDefaultValues(inspectionType, latestHmUnit),
+          type: inspectionType ?? ''
+        }
+    woNoDraftRef.current = nextValues.woNo ?? ''
+    reset(nextValues)
     if (!isEdit) {
       attachmentsRef.current?.clearPending?.()
     }
-  }, [open, inspection, isEdit, inspectionType, latestHmUnit, reset])
+  }, [open, inspection, isEdit, inspectionType, latestHmUnit, fleetUnitId, reset])
 
   useEffect(() => {
     if (!fleetModelId || !open) {
@@ -186,7 +204,8 @@ const InspectionDrawer = ({
       type: data.type,
       insDate: data.insDate,
       insHm: hmRaw == null || !Number.isFinite(hmRaw) ? null : Math.round(hmRaw),
-      rating: data.rating
+      rating: data.rating,
+      woNo: woNoDraftRef.current || data.woNo || null
     }
 
     setSaving(true)
@@ -255,6 +274,21 @@ const InspectionDrawer = ({
       </Header>
       <Box sx={{ p: theme => theme.spacing(0, 6, 6) }}>
         <form onSubmit={handleSubmit(onSubmit)}>
+          {Array.isArray(unitOptions) && !isEdit ? (
+            <SearchableSelect
+              sx={{ mb: 4 }}
+              label='Unit'
+              value={fleetUnitId ? String(fleetUnitId) : ''}
+              onChange={event => onUnitChange?.(event.target.value)}
+              options={[
+                { value: '', label: 'Select unit', disabled: true },
+                ...unitOptions.map(unit => ({
+                  value: String(unit.id),
+                  label: `${unit.unit_no}${unit.description ? ` — ${unit.description}` : ''}`
+                }))
+              ]}
+            />
+          ) : null}
           <Controller
             name='idMod'
             control={control}
@@ -352,6 +386,27 @@ const InspectionDrawer = ({
                 options={RATING_OPTIONS.map(option => ({ value: option, label: option }))}
                 disableClearable
               />
+            )}
+          />
+
+          <Controller
+            name='woNo'
+            control={control}
+            render={({ field }) => (
+              <Box sx={{ mb: 4 }}>
+                <SapDocumentPicker
+                  type='wo'
+                  label='WO No.'
+                  value={field.value ?? ''}
+                  onChange={value => {
+                    woNoDraftRef.current = value ?? ''
+                    field.onChange(value)
+                  }}
+                  onInputValueChange={value => {
+                    woNoDraftRef.current = value ?? ''
+                  }}
+                />
+              </Box>
             )}
           />
 

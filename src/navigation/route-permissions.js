@@ -17,6 +17,11 @@ const ROUTE_PERMISSION_RULES = [
   { prefix: '/dashboards/maintenance', permission: 'maintenance-dashboard.read' },
   { prefix: '/dashboards/maintenance-control', permission: 'maintenance-dashboard.read' },
   { prefix: '/dashboards/maintenance-control/print', permission: 'maintenance-dashboard.export' },
+  {
+    prefix: '/dashboards/condition',
+    permission: null,
+    anyOf: ['sos.access', 'inspections.access', 'reports.access', 'units.access']
+  },
   { prefix: '/maintenance-plans', permission: 'maintenance-plan.read' },
   { prefix: '/maintenance-actuals', permission: 'maintenance-actual.read' },
   { prefix: '/maintenance-failures', permission: 'maintenance-actual.read' },
@@ -35,6 +40,8 @@ const ROUTE_PERMISSION_RULES = [
   { prefix: '/hour-meters', permission: 'hour-meters.access' },
   { prefix: '/models', permission: 'units.access' },
   { prefix: '/units', permission: 'units.access' },
+  { prefix: '/sos', permission: 'sos.access' },
+  { prefix: '/inspections', permission: 'inspections.access' },
   { prefix: '/reports', permission: 'reports.access' },
   { prefix: '/dashboards', permission: 'maintenance-dashboard.read' },
   systemPage('/admin/email-notifications', 'email-notifications.read'),

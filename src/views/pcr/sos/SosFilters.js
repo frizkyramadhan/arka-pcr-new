@@ -10,13 +10,16 @@ import Typography from '@mui/material/Typography'
 import { SOS_EVAL_OPTIONS } from 'src/views/pcr/sos/sosEvalOptions'
 
 import SearchableSelect from 'src/@core/components/mui/searchable-select'
+import CustomTextField from 'src/@core/components/mui/text-field'
 
 const SosFilters = ({
   evalFilter,
   componentFilter,
+  woNoFilter = '',
   componentOptions = [],
   onEvalChange,
-  onComponentChange
+  onComponentChange,
+  onWoNoChange
 }) => {
   const evalValue = evalFilter || 'all'
 
@@ -94,6 +97,32 @@ const SosFilters = ({
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
+      </Box>
+
+      <Divider flexItem orientation='vertical' sx={{ display: { xs: 'none', lg: 'block' } }} />
+      <Divider sx={{ display: { xs: 'block', lg: 'none' } }} />
+
+      <Box sx={{ flex: { lg: '0 0 180px' }, minWidth: { xs: '100%', sm: 160 } }}>
+        <Typography
+          variant='caption'
+          sx={{
+            fontWeight: 600,
+            color: 'text.secondary',
+            textTransform: 'uppercase',
+            letterSpacing: 0.4,
+            mb: 1.5,
+            display: 'block'
+          }}
+        >
+          WO No.
+        </Typography>
+        <CustomTextField
+          size='small'
+          fullWidth
+          placeholder='Search WO no…'
+          value={woNoFilter}
+          onChange={event => onWoNoChange(event.target.value)}
+        />
       </Box>
     </Box>
   )

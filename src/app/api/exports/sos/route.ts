@@ -3,9 +3,10 @@ import ExcelJS from 'exceljs'
 import { NextResponse } from 'next/server'
 
 import { normalizeEvalCode, RATING_EXCEL_COLOR, type SosRating } from '@/lib/ratings'
+import { SOS_SUMMARY_EXPORT_COLUMNS, sosExportRow } from '@/lib/sos/excel'
 import { listSosRecords } from '@/lib/sos/service'
+import { requireSosExport } from '@/lib/rbac/condition-record-access'
 import { requireSession } from '@/lib/utils/api-auth'
-import { formatDisplayDate } from '@/lib/utils/date-only'
 import { parseListSearch } from '@/lib/utils/list-search'
 
 function applyEvalColor(cell: ExcelJS.Cell, evalCode: string | null | undefined) {
@@ -24,6 +25,9 @@ export async function GET(request: NextRequest) {
   const session = await requireSession(request)
   if (session instanceof NextResponse) return session
 
+  const forbidden = requireSosExport(session)
+  if (forbidden) return forbidden
+
   const { searchParams } = request.nextUrl
 
   const rows = await listSosRecords(session, {
@@ -36,34 +40,21 @@ export async function GET(request: NextRequest) {
     idMod: searchParams.get('idMod') ? Number(searchParams.get('idMod')) : null,
     sampleDateFrom: searchParams.get('sampleDateFrom'),
     sampleDateTo: searchParams.get('sampleDateTo'),
+    woNo: searchParams.get('woNo'),
     search: parseListSearch(searchParams)
   })
 
   const workbook = new ExcelJS.Workbook()
   const sheet = workbook.addWorksheet('SOS Summary')
 
-  sheet.columns = [
-    { header: 'Project', key: 'projectCode', width: 10 },
-    { header: 'Sample Date', key: 'sampleDate', width: 12 },
-    { header: 'Unit No', key: 'unitNo', width: 12 },
-    { header: 'Component', key: 'compDesc', width: 20 },
-    { header: 'Lab No', key: 'labNo', width: 14 },
-    { header: 'Evaluation Code', key: 'evalCode', width: 16 }
-  ]
-
+  sheet.columns = SOS_SUMMARY_EXPORT_COLUMNS
   sheet.getRow(1).font = { bold: true }
 
-  for (const row of rows) {
-    const excelRow = sheet.addRow({
-      projectCode: row.projectCode,
-      sampleDate: formatDisplayDate(row.sampleDate),
-      unitNo: row.unitNo,
-      compDesc: row.commod?.comp?.compDesc ?? '',
-      labNo: row.labNo ?? '',
-      evalCode: row.evalCode ?? ''
-    })
+  const evalColumn = SOS_SUMMARY_EXPORT_COLUMNS.findIndex(column => column.key === 'evalCode') + 1
 
-    applyEvalColor(excelRow.getCell(6), row.evalCode)
+  for (const row of rows) {
+    const excelRow = sheet.addRow(sosExportRow(row))
+    applyEvalColor(excelRow.getCell(evalColumn), row.evalCode)
   }
 
   const buffer = await workbook.xlsx.writeBuffer()

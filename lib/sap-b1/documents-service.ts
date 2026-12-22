@@ -56,7 +56,7 @@ const CHAIN_RELATED_LIMIT = 50
 const DOC_NUM_MAX_LEN = 10
 
 const WO_SELECT =
-  'DocNum,ServiceCallID,Subject,Status,CreationDate,ClosingDate,U_MIS_WODate,U_MIS_UnitNo,U_MIS_HoursMeter,U_MIS_ModeNo,U_MIS_SerialNo,U_MIS_Project,U_MIS_JobCode,U_MIS_ComponentNo,U_MIS_SubCompNo,U_MIS_Damage,U_MIS_FailCause,U_MIS_MalStartDt,U_MIS_MalStartTm'
+  'DocNum,ServiceCallID,Subject,Description,Status,CreationDate,ClosingDate,U_MIS_WODate,U_MIS_UnitNo,U_MIS_HoursMeter,U_MIS_ModeNo,U_MIS_SerialNo,U_MIS_Project,U_MIS_JobCode,U_MIS_ComponentNo,U_MIS_SubCompNo,U_MIS_Damage,U_MIS_FailCause,U_MIS_MalStartDt,U_MIS_MalStartTm'
 
 const MR_HEADER_SELECT =
   'DocNum,DocEntry,DocDate,DocDueDate,DocumentStatus,CardCode,CardName,U_MIS_WoNo,U_MIS_Project,U_MIS_UnitNo,U_MIS_ModeNo,U_MIS_SerialNo,U_MIS_HoursMeter,U_MIS_KiloMeter,U_MIS_Location,U_MIS_Priority2,U_MIS_CLOSESTAT'

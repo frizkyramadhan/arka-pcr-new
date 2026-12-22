@@ -2,11 +2,12 @@ import type { NextRequest } from 'next/server'
 import ExcelJS from 'exceljs'
 import { NextResponse } from 'next/server'
 
+import { INSPECTION_UNIT_EXPORT_COLUMNS, inspectionExportRow } from '@/lib/inspection/excel'
 import { getInspectionTypeByCode } from '@/lib/inspection/types'
 import { listInspectionRecords } from '@/lib/inspection/service'
 import { normalizeEvalCode, RATING_EXCEL_COLOR, type SosRating } from '@/lib/ratings'
+import { requireInspectionExport } from '@/lib/rbac/condition-record-access'
 import { requireSession } from '@/lib/utils/api-auth'
-import { formatDisplayDate } from '@/lib/utils/date-only'
 
 type RouteContext = {
   params: { fleetId: string }
@@ -28,6 +29,9 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   const session = await requireSession(request)
   if (session instanceof NextResponse) return session
 
+  const forbidden = requireInspectionExport(session)
+  if (forbidden) return forbidden
+
   const fleetUnitId = Number(params.fleetId)
   if (Number.isNaN(fleetUnitId)) {
     return NextResponse.json({ error: 'Invalid equipment id' }, { status: 400 })
@@ -44,24 +48,14 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   const workbook = new ExcelJS.Workbook()
   const sheet = workbook.addWorksheet(typeMeta?.label ?? type)
 
-  sheet.columns = [
-    { header: 'Inspection Date', key: 'insDate', width: 14 },
-    { header: 'Component', key: 'compDesc', width: 22 },
-    { header: 'HM', key: 'insHm', width: 10 },
-    { header: 'Rating', key: 'rating', width: 10 }
-  ]
-
+  sheet.columns = INSPECTION_UNIT_EXPORT_COLUMNS
   sheet.getRow(1).font = { bold: true }
 
-  for (const row of rows) {
-    const excelRow = sheet.addRow({
-      insDate: formatDisplayDate(row.insDate),
-      compDesc: row.commod?.comp?.compDesc ?? '',
-      insHm: row.insHm ?? '',
-      rating: row.rating ?? ''
-    })
+  const ratingColumn = INSPECTION_UNIT_EXPORT_COLUMNS.findIndex(column => column.key === 'rating') + 1
 
-    applyRatingColor(excelRow.getCell(4), row.rating)
+  for (const row of rows) {
+    const excelRow = sheet.addRow(inspectionExportRow(row))
+    applyRatingColor(excelRow.getCell(ratingColumn), row.rating)
   }
 
   const buffer = await workbook.xlsx.writeBuffer()

@@ -7,6 +7,7 @@ import {
   updateInspectionRecord
 } from '@/lib/inspection/service'
 import { inspectionUpdateSchema } from '@/lib/validations/inspection'
+import { requireInspectionRead } from '@/lib/rbac/condition-record-access'
 import { requirePermissionOrForbidden, requireSession } from '@/lib/utils/api-auth'
 
 type RouteContext = {
@@ -16,6 +17,9 @@ type RouteContext = {
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const session = await requireSession(request)
   if (session instanceof NextResponse) return session
+
+  const forbidden = requireInspectionRead(session)
+  if (forbidden) return forbidden
 
   const idIns = Number(params.id)
   const row = await getInspectionById(session, idIns)
