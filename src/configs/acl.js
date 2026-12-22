@@ -47,6 +47,11 @@ export const buildAbilityFromPermissions = (permissions = []) => {
     }
     grant('cannibals.access', 'read', 'cannibals')
     grant('reports.access', 'read', 'reports')
+    grant('sos.access', 'read', 'sos')
+    grant('inspections.access', 'read', 'inspections')
+    if (hasAnyCode(perms, ['sos.access', 'inspections.access', 'reports.access', 'units.access'])) {
+      can('read', 'condition-dashboard')
+    }
 
     // FMS — Fundamental Maintenance (FMS-style permission codes)
     grant('maintenance-type.read', 'read', 'maintenance-type')

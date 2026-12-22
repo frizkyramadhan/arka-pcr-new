@@ -1,7 +1,7 @@
 /**
  * Modal besar tambah / edit SOS — tabbed form (pola CannibalDialog).
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -29,7 +29,8 @@ import {
   extractModelComponents,
   formatComponentOptionLabel
 } from 'src/views/pcr/inspections/componentOptions'
-import { SOS_EVAL_OPTIONS } from 'src/views/pcr/sos/sosEvalOptions'
+import { formatEvalCodeLabel, SOS_EVAL_OPTIONS } from 'src/views/pcr/sos/sosEvalOptions'
+import { SapDocumentPicker } from 'src/views/pcr/sap'
 
 const GROUPS = [
   {
@@ -43,6 +44,7 @@ const GROUPS = [
       { name: 'hOil', label: 'Hour Oil', type: 'number' },
       { name: 'hUnit', label: 'Hour Unit', type: 'number' },
       { name: 'evalCode', label: 'Evaluation Code', select: SOS_EVAL_OPTIONS },
+      { name: 'woNo', label: 'WO No.', type: 'wo' },
       { name: 'oilChange', label: 'Oil Change', boolean: true },
       { name: 'oilAdded', label: 'Oil Added (L)', type: 'number', requiresOilChange: true },
       { name: 'recommendation', label: 'Recommendation', multiline: true, fullWidth: true }
@@ -104,6 +106,7 @@ const emptyForm = latestHmUnit => ({
   hOil: '',
   hUnit: latestHmUnit != null ? String(latestHmUnit) : '',
   evalCode: 'A',
+  woNo: '',
   recommendation: '',
   oilChange: 'false',
   oilAdded: '',
@@ -154,6 +157,8 @@ const mapSosToForm = (record, latestHmUnit) => {
         next[key] = record.oilAdded != null && record.oilAdded !== '' ? String(record.oilAdded) : ''
       } else if (key === 'sampleDate') {
         next[key] = toIsoDateOnly(record.sampleDate) ?? ''
+      } else if (key === 'evalCode') {
+        next[key] = formatEvalCodeLabel(record.evalCode) ?? ''
       } else {
         next[key] = String(record[key])
       }
@@ -165,12 +170,25 @@ const mapSosToForm = (record, latestHmUnit) => {
   return next
 }
 
-const SosDialog = ({ open, toggle, record, fleetUnitId, fleetModelId, latestHmUnit = null, onSaved }) => {
+const SosDialog = ({
+  open,
+  toggle,
+  record,
+  fleetUnitId,
+  fleetModelId,
+  latestHmUnit = null,
+  unitOptions = null,
+  onUnitChange = null,
+  onSaved
+}) => {
   const isEdit = Boolean(record?.idSos)
   const [tab, setTab] = useState(0)
   const [form, setForm] = useState(emptyForm(latestHmUnit))
   const [policies, setPolicies] = useState([])
   const [saving, setSaving] = useState(false)
+
+  // Typed WO digits stay here until Save; picker does not commit until an option is chosen.
+  const woNoDraftRef = useRef('')
 
   const componentOptions = useMemo(() => {
     const sorted = [...policies].sort((a, b) =>
@@ -192,12 +210,15 @@ const SosDialog = ({ open, toggle, record, fleetUnitId, fleetModelId, latestHmUn
     if (!open) return
 
     if (isEdit) {
-      setForm(mapSosToForm(record, latestHmUnit))
+      const next = mapSosToForm(record, latestHmUnit)
+      setForm(next)
+      woNoDraftRef.current = next.woNo ?? ''
     } else {
       setForm(emptyForm(latestHmUnit))
+      woNoDraftRef.current = ''
     }
     setTab(0)
-  }, [open, record, isEdit, latestHmUnit])
+  }, [open, record, isEdit, latestHmUnit, fleetUnitId])
 
   useEffect(() => {
     if (!fleetModelId || !open) {
@@ -241,6 +262,7 @@ const SosDialog = ({ open, toggle, record, fleetUnitId, fleetModelId, latestHmUn
       labNo: form.labNo || null,
       oilType: form.oilType || null,
       evalCode: form.evalCode || null,
+      woNo: woNoDraftRef.current || form.woNo || null,
       recommendation: form.recommendation || null,
       oilChange: form.oilChange === 'true',
       oilAdded:
@@ -294,6 +316,12 @@ const SosDialog = ({ open, toggle, record, fleetUnitId, fleetModelId, latestHmUn
   }
 
   const handleSubmit = async () => {
+    if (!Number(fleetUnitId)) {
+      toast.error('Unit is required')
+
+      return
+    }
+
     if (!form.idMod) {
       toast.error('Component is required')
 
@@ -322,6 +350,23 @@ const SosDialog = ({ open, toggle, record, fleetUnitId, fleetModelId, latestHmUn
   }
 
   const renderField = field => {
+    if (field.type === 'wo') {
+      return (
+        <SapDocumentPicker
+          type='wo'
+          label={field.label}
+          value={form.woNo}
+          onChange={value => {
+            woNoDraftRef.current = value ?? ''
+            setForm(prev => ({ ...prev, woNo: value }))
+          }}
+          onInputValueChange={value => {
+            woNoDraftRef.current = value ?? ''
+          }}
+        />
+      )
+    }
+
     if (field.boolean) {
       return (
         <SearchableSelect
@@ -392,6 +437,21 @@ const SosDialog = ({ open, toggle, record, fleetUnitId, fleetModelId, latestHmUn
       </DialogTitle>
 
       <DialogContent dividers sx={{ pt: theme => `${theme.spacing(4)} !important` }}>
+        {Array.isArray(unitOptions) && !isEdit ? (
+          <SearchableSelect
+            sx={{ mb: 4 }}
+            label='Unit'
+            value={fleetUnitId ? String(fleetUnitId) : ''}
+            onChange={event => onUnitChange?.(event.target.value)}
+            options={[
+              { value: '', label: 'Select unit', disabled: true },
+              ...unitOptions.map(unit => ({
+                value: String(unit.id),
+                label: `${unit.unit_no}${unit.description ? ` — ${unit.description}` : ''}`
+              }))
+            ]}
+          />
+        ) : null}
         <SearchableSelect
           sx={{ mb: 4 }}
           label='Component'
@@ -437,7 +497,7 @@ const SosDialog = ({ open, toggle, record, fleetUnitId, fleetModelId, latestHmUn
         <Button variant='tonal' color='secondary' onClick={handleClose} disabled={saving}>
           Cancel
         </Button>
-        <Button variant='contained' onClick={handleSubmit} disabled={saving || !form.idMod}>
+        <Button variant='contained' onClick={handleSubmit} disabled={saving || !form.idMod || !Number(fleetUnitId)}>
           {isEdit ? 'Update' : 'Submit'}
         </Button>
       </DialogActions>

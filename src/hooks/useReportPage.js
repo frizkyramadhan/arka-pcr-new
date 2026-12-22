@@ -6,7 +6,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import arkaApi from 'src/utils/arka-api'
 import { unwrapListPayload } from 'src/utils/unwrap-list-payload'
 
+import { useAuth } from 'src/hooks/useAuth'
 import useServerDataGrid from 'src/hooks/useServerDataGrid'
+import { filterProjectsByScope, filterUnitsByScope } from 'src/utils/project-scope'
 
 import {
   extractModelComponents,
@@ -21,6 +23,7 @@ export default function useReportPage({
   initialPageSize,
   pageSizeOptions
 }) {
+  const { user } = useAuth()
   const [projects, setProjects] = useState([])
   const [equipments, setEquipments] = useState([])
   const [componentOptions, setComponentOptions] = useState([])
@@ -52,6 +55,9 @@ export default function useReportPage({
     loadEquipments()
   }, [loadEquipments])
 
+  const scopedProjects = useMemo(() => filterProjectsByScope(projects, user), [projects, user])
+  const scopedEquipments = useMemo(() => filterUnitsByScope(equipments, user), [equipments, user])
+
   useEffect(() => {
     if (!fleetUnitId) {
       setComponentOptions([])
@@ -59,7 +65,7 @@ export default function useReportPage({
       return
     }
 
-    const unit = equipments.find(item => String(item.id) === String(fleetUnitId))
+    const unit = scopedEquipments.find(item => String(item.id) === String(fleetUnitId))
     if (!unit?.model_id) {
       setComponentOptions([])
 
@@ -73,9 +79,9 @@ export default function useReportPage({
         setComponentOptions(toComponentSelectOptions(items))
       })
       .catch(() => setComponentOptions([]))
-  }, [equipments, fleetUnitId])
+  }, [fleetUnitId, scopedEquipments])
 
-  const showProjectFilter = projects.length > 0
+  const showProjectFilter = scopedProjects.length > 0
 
   const handleProjectChange = useCallback(value => {
     setProjectCode(value)
@@ -118,8 +124,8 @@ export default function useReportPage({
   }, [filterParams, search])
 
   return {
-    projects,
-    equipments,
+    projects: scopedProjects,
+    equipments: scopedEquipments,
     componentOptions,
     search,
     setSearch,

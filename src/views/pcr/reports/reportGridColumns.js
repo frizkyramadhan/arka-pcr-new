@@ -19,6 +19,7 @@ import {
 } from 'src/utils/cannibal-form-lookups'
 
 import { buildConditionGridColumns } from 'src/views/pcr/condition/conditionGridColumns'
+import { SapDocumentBadge } from 'src/views/pcr/sap'
 import BaStatusChip from 'src/views/pcr/cannibal/BaStatusChip'
 import LifePercentChip from 'src/views/pcr/forecasts/LifePercentChip'
 import SosRatingChip from 'src/views/pcr/forecasts/SosRatingChip'
@@ -647,6 +648,12 @@ export function buildInspectionReportColumns() {
         field: 'rating',
         headerName: 'Rating',
         renderCell: ({ row }) => <SosRatingChip rating={row.rating} />
+      },
+      {
+        minWidth: 140,
+        field: 'woNo',
+        headerName: 'WO No.',
+        renderCell: ({ row }) => <SapDocumentBadge type='wo' docNum={row.woNo} />
       }
     ],
     110
@@ -681,6 +688,12 @@ export function buildSosReportColumns() {
         field: 'evalCode',
         headerName: 'Evaluation Code',
         renderCell: ({ row }) => <SosRatingChip rating={row.evalCode} />
+      },
+      {
+        minWidth: 140,
+        field: 'woNo',
+        headerName: 'WO No.',
+        renderCell: ({ row }) => <SapDocumentBadge type='wo' docNum={row.woNo} />
       }
     ],
     110

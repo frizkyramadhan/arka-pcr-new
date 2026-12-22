@@ -61,6 +61,7 @@ export type SapServiceCall = {
   docNum: number
   docEntry: number
   subject: string
+  description?: string | null
   status: string
   statusLabel: string
   createDate: string
@@ -276,6 +277,7 @@ export type SapB1ServiceCallRaw = {
   ServiceCallID?: number | null
   DocEntry?: number | null
   Subject?: string | null
+  Description?: string | null
   Status?: number | string | null
   CreateDate?: string | null
   CreationDate?: string | null

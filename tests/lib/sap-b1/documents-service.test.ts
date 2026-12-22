@@ -60,6 +60,7 @@ describe('documents-service', () => {
           DocNum: 1001,
           ServiceCallID: 55,
           Subject: 'Engine overhaul',
+          Description: 'Replace hydraulic pump and inspect hoses.',
           Status: -3,
           CreationDate: '2026-01-10',
           ClosingDate: null,
@@ -73,6 +74,7 @@ describe('documents-service', () => {
     expect(result).toMatchObject({
       docNum: 1001,
       subject: 'Engine overhaul',
+      description: 'Replace hydraulic pump and inspect hoses.',
       statusLabel: 'Open'
     })
   })

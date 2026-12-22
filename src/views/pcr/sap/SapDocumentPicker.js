@@ -34,7 +34,8 @@ const SapDocumentPicker = ({
   required = false,
   error = false,
   helperText,
-  fieldProps = {}
+  fieldProps = {},
+  onInputValueChange
 }) => {
   const [inputValue, setInputValue] = useState(value ?? '')
   const [options, setOptions] = useState([])
@@ -210,12 +211,14 @@ const SapDocumentPicker = ({
             skipFetchRef.current = true
             setInputValue('')
             onChange('')
+            onInputValueChange?.('')
             setPreview(null)
 
             return
           }
 
           setInputValue(docOnly)
+          onInputValueChange?.(docOnly)
 
           // Don't commit partial typed value to parent — avoid status lookup on incomplete DocNum.
         }}
@@ -228,6 +231,7 @@ const SapDocumentPicker = ({
             const docNum = normalizeDocNumValue(newValue)
             setInputValue(docNum)
             onChange(docNum)
+            onInputValueChange?.(docNum)
             setPreview(null)
 
             return
@@ -236,6 +240,7 @@ const SapDocumentPicker = ({
           if (!newValue) {
             setInputValue('')
             onChange('')
+            onInputValueChange?.('')
             setPreview(null)
 
             return
@@ -244,6 +249,7 @@ const SapDocumentPicker = ({
           const docNum = String(newValue.docNum ?? '')
           setInputValue(docNum)
           onChange(docNum)
+          onInputValueChange?.(docNum)
           setPreview(newValue)
         }}
         renderInput={params => (

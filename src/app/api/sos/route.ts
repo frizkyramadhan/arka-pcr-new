@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 
 import { createSosRecord, listSosRecordsPaginated } from '@/lib/sos/service'
 import { sosCreateSchema } from '@/lib/validations/sos'
+import { requireSosRead } from '@/lib/rbac/condition-record-access'
 import { requirePermissionOrForbidden, requireSession } from '@/lib/utils/api-auth'
 import { parseListPagination } from '@/lib/utils/list-pagination'
 import { parseListSearch } from '@/lib/utils/list-search'
@@ -10,6 +11,9 @@ import { parseListSearch } from '@/lib/utils/list-search'
 export async function GET(request: NextRequest) {
   const session = await requireSession(request)
   if (session instanceof NextResponse) return session
+
+  const forbidden = requireSosRead(session)
+  if (forbidden) return forbidden
 
   const { searchParams } = request.nextUrl
   const pagination = parseListPagination(searchParams)
@@ -23,6 +27,7 @@ export async function GET(request: NextRequest) {
     projectCode: searchParams.get('projectCode'),
     sampleDateFrom: searchParams.get('sampleDateFrom'),
     sampleDateTo: searchParams.get('sampleDateTo'),
+    woNo: searchParams.get('woNo'),
     search: parseListSearch(searchParams)
   }, pagination)
 

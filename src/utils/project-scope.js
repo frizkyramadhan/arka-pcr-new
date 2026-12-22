@@ -21,3 +21,16 @@ export function canAccessProject(user, projectCode) {
 
   return getProjectCodes(user).includes(projectCode)
 }
+
+/** Unit/project dropdown: 000H melihat semua; selain itu hanya project assignment user. */
+export function filterProjectsByScope(projects, user) {
+  if (hasAllProjectsAccess(user)) return projects ?? []
+
+  return (projects ?? []).filter(project => canAccessProject(user, project.project_code))
+}
+
+export function filterUnitsByScope(units, user) {
+  if (hasAllProjectsAccess(user)) return units ?? []
+
+  return (units ?? []).filter(unit => canAccessProject(user, unit.project_code))
+}

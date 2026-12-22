@@ -1,9 +1,29 @@
 **Purpose**: Track current work and immediate priorities for APMS (ARKA Plant Management System)
-**Last Updated**: 2026-12-10
+**Last Updated**: 2026-12-22
 
 ## Working On Next
 
 - _(kosong)_
+
+## Recently Completed (Dashboard Condition)
+
+- `[done] P1: Dashboard Condition SOS/Inspection — /dashboards/condition, KPI periode, snapshot condition, filter Period/MTD/YTD/Site, auto refresh [lib/condition/dashboard.ts; dashboard-db; /api/dashboard/condition; pages/dashboards/condition]` (completed: 2026-12-22)
+- `[done] P1: Buka Inspection All Site dari dashboard tidak lagi overlay Axios 500 — useServerDataGrid menangkap gagal fetch; GET /api/inspections mengembalikan JSON error [useServerDataGrid; api/inspections]` (completed: 2026-12-22)
+
+## Recently Completed (Menu Condition SOS + Inspection)
+
+- `[done] P1: Tabel SOS/Inspection disamakan dengan Forecast/Breakdown — DataGrid selebar card, scroll horizontal di kolom, pagination tidak ikut terpotong [pages/sos; pages/inspections; reports/sos; reports/inspections]` (completed: 2026-12-22)
+- `[done] P1: Export SOS/Inspection tanpa kolom `id_mod`; import mencocokkan Component, file lama ber-`id_mod` tetap diterima [sos/excel; inspection/excel; excel-import; imports/sos; imports/inspections]` (completed: 2026-12-22)
+- `[done] P1: Filter WO No. di list/report/unit SOS dan Inspection; API `woNo` contains setelah normalisasi digit [pages/sos; pages/inspections; reports; SosFilters; InspectionFilters; sos/inspection service]` (completed: 2026-12-22)
+- `[done] P1: Export Excel SOS/Inspection bisa di-import kembali; import menerima semua format tanggal umum dan melewati baris yang sudah ada [imports/sos; imports/inspections; excel-import-date; pages/sos; pages/inspections]` (completed: 2026-12-22)
+- `[done] P1: Menu Condition dengan halaman operasional SOS `/sos` dan Inspection `/inspections` — list lintas unit, filter, tambah/ubah/hapus. Laporan tetap di Reports [menuConfig; pages/sos; pages/inspections; acl; route-permissions]` (completed: 2026-12-22)
+- `[done] P1: Permission menu Condition — role foreman/PS sudah punya sos.* dan inspections.*; API baca/export dikunci; planner tetap reports.access [condition-record-access; sos/inspections API; exports]` (completed: 2026-12-22)
+- `[done] P1: Add SOS / Add Inspection tidak lagi disable saat filter unit kosong — unit dipilih di dialog [pages/sos; pages/inspections; SosDialog; InspectionDrawer]` (completed: 2026-12-22)
+- `[done] P1: Pilihan unit SOS/Inspection mengikuti project scope user login; 000H melihat semua [useReportPage; project-scope.js]` (completed: 2026-12-22)
+- `[done] P1: Posisi tombol Add SOS / Add Inspection diselaraskan ke baris aksi kanan bawah filter [ReportTableHeader; pages/sos; pages/inspections]` (completed: 2026-12-22)
+- `[done] P1: Export Excel SOS menampilkan Evaluation Code utuh (Normal/Attention/Urgent), termasuk sisa import Norma/Atten/Urgen [exports/sos; displaySosEvalCode]` (completed: 2026-12-22)
+- `[done] P1: SOS dan Inspection punya nomor WO nullable, terhubung lookup/detail SAP [schema wo_no; SapDocumentPicker; SapDocumentBadge]` (completed: 2026-12-22)
+- `[done] P1: Detail WO SAP menampilkan OSCL.Description di paling bawah drawer [documents-service WO_SELECT; mapServiceCall; SapDocumentDetailDrawer]` (completed: 2026-12-22)
 
 ## Recently Completed (SOS eval + condition sos_rating)
 

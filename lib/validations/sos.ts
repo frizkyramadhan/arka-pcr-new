@@ -5,6 +5,18 @@ import { normalizeEvalCodeForStorage, SOS_EVAL_OPTIONS } from '@/lib/ratings'
 const optionalNumber = z.coerce.number().optional().nullable()
 const optionalString = z.string().trim().max(200).optional().nullable()
 
+/** DocNum SAP: kosong jadi null, selain itu hanya digit. */
+const optionalWoNo = z.preprocess(value => {
+  // undefined = field tidak dikirim (partial update); jangan diubah jadi null.
+  if (value === undefined) return undefined
+  if (value === '' || value === null) return null
+  if (typeof value !== 'string') return value
+
+  const digits = value.trim().replace(/\D/g, '')
+
+  return digits === '' ? null : digits
+}, z.string().max(30).nullable().optional())
+
 const sosLabFieldsSchema = z.object({
   labName: optionalString,
   labNo: z.string().trim().max(50).optional().nullable(),
@@ -15,6 +27,7 @@ const sosLabFieldsSchema = z.object({
     value => (typeof value === 'string' ? normalizeEvalCodeForStorage(value) : value),
     z.enum(SOS_EVAL_OPTIONS).optional().nullable()
   ),
+  woNo: optionalWoNo,
   recommendation: z.string().trim().max(5000).optional().nullable(),
   oilChange: z.coerce.boolean().optional().nullable(),
   oilAdded: optionalNumber,

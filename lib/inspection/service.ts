@@ -21,7 +21,18 @@ export type InspectionListFilters = {
   projectCode?: string | null
   insDateFrom?: string | null
   insDateTo?: string | null
+  woNo?: string | null
   search?: string | null
+}
+
+/** Ambil digit nomor WO; input seperti "WO# 265157318" tetap cocok. */
+function normalizeWoNoFilter(value: string | null | undefined): string | null {
+  const trimmed = value?.trim()
+  if (!trimmed) return null
+
+  const digits = trimmed.replace(/\D/g, '')
+
+  return digits || trimmed
 }
 
 const inspectionInclude = {
@@ -42,6 +53,7 @@ function inspectionActivityProperties(row: {
   idMod: number
   type: string
   rating?: string | null
+  woNo?: string | null
   insDate?: Date | string | null
   commod?: { comp?: { compDesc?: string | null } | null } | null
 }) {
@@ -52,6 +64,7 @@ function inspectionActivityProperties(row: {
     type: row.type,
     typeLabel: getInspectionTypeByCode(row.type)?.label ?? row.type,
     rating: row.rating ?? null,
+    woNo: row.woNo ?? null,
     ...(row.insDate != null ? { insDate: row.insDate } : {}),
     compDesc: row.commod?.comp?.compDesc ?? null
   }
@@ -76,6 +89,9 @@ function buildListWhere(session: Session, filters: InspectionListFilters): Prism
   if (filters.type) where.type = filters.type
   if (filters.rating) where.rating = filters.rating
 
+  const woNo = normalizeWoNoFilter(filters.woNo)
+  if (woNo) where.woNo = { contains: woNo }
+
   const insDateFrom = parseOptionalDate(filters.insDateFrom)
   const insDateTo = parseOptionalDate(filters.insDateTo)
 
@@ -90,6 +106,7 @@ function buildListWhere(session: Session, filters: InspectionListFilters): Prism
     { unitNo: { contains: filters.search ?? '' } },
     { type: { contains: filters.search ?? '' } },
     { rating: { contains: filters.search ?? '' } },
+    { woNo: { contains: filters.search ?? '' } },
     { projectCode: { contains: filters.search ?? '' } },
     { commod: { comp: { compDesc: { contains: filters.search ?? '' } } } }
   ])
@@ -198,6 +215,8 @@ function buildInspectionOrderBy(sortField?: string | null, sortOrder?: 'asc' | '
       return [{ type: direction }, { insDate: 'desc' }, { unitNo: 'asc' }, { idIns: direction }]
     case 'rating':
       return [{ rating: direction }, { insDate: 'desc' }, { unitNo: 'asc' }, { idIns: direction }]
+    case 'woNo':
+      return [{ woNo: direction }, { insDate: 'desc' }, { unitNo: 'asc' }, { idIns: direction }]
     case 'insDate':
       return [{ insDate: direction }, { unitNo: 'asc' }, { idIns: direction }]
     case 'insHm':
@@ -357,6 +376,7 @@ export async function updateInspectionRecord(session: Session, idIns: number, in
         idMod: existing.idMod,
         type: existing.type,
         rating: existing.rating,
+        woNo: existing.woNo,
         insDate: existing.insDate
       },
       {
@@ -364,6 +384,7 @@ export async function updateInspectionRecord(session: Session, idIns: number, in
         idMod: row.idMod,
         type: row.type,
         rating: row.rating,
+        woNo: row.woNo,
         insDate: row.insDate
       }
     )

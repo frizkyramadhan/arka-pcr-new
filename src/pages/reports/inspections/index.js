@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react'
 import Card from '@mui/material/Card'
 import Grid from '@mui/material/Grid'
 import Typography from '@mui/material/Typography'
+import { DataGrid } from '@mui/x-data-grid'
 
 // ** Third Party Imports
 import toast from 'react-hot-toast'
@@ -21,7 +22,6 @@ import { downloadExport } from 'src/utils/export-download'
 import useReportPage from 'src/hooks/useReportPage'
 
 // ** View Components
-import ReportDataGrid from 'src/views/pcr/reports/ReportDataGrid'
 import ReportTableHeader from 'src/views/pcr/reports/ReportTableHeader'
 import { buildInspectionReportColumns } from 'src/views/pcr/reports/reportGridColumns'
 
@@ -41,6 +41,7 @@ const InspectionReportPage = () => {
   const [ratingFilter, setRatingFilter] = useState('')
   const [insDateFrom, setInsDateFrom] = useState('')
   const [insDateTo, setInsDateTo] = useState('')
+  const [woNoFilter, setWoNoFilter] = useState('')
 
   const domainFilterParams = useMemo(() => {
     const params = {}
@@ -48,9 +49,10 @@ const InspectionReportPage = () => {
     if (ratingFilter) params.rating = ratingFilter
     if (insDateFrom) params.insDateFrom = insDateFrom
     if (insDateTo) params.insDateTo = insDateTo
+    if (woNoFilter) params.woNo = woNoFilter
 
     return params
-  }, [insDateFrom, insDateTo, ratingFilter, typeFilter])
+  }, [insDateFrom, insDateTo, ratingFilter, typeFilter, woNoFilter])
 
   const {
     projects,
@@ -101,7 +103,7 @@ const InspectionReportPage = () => {
           <ReportTableHeader
             search={search}
             onSearchChange={setSearch}
-            searchPlaceholder='Search unit no, component, type, rating…'
+            searchPlaceholder='Search unit no, component, type, rating, WO no…'
             showProjectFilter={showProjectFilter}
             projects={projects}
             projectCode={projectCode}
@@ -154,11 +156,23 @@ const InspectionReportPage = () => {
                 options={RATING_OPTIONS.map(r => ({ value: r, label: r || 'All' }))}
               />
             </Grid>
+            <Grid item xs={12} sm={6} md={4} lg={2}>
+              <CustomTextField
+                fullWidth
+                size='small'
+                label='WO No.'
+                placeholder='Search WO no…'
+                value={woNoFilter}
+                onChange={e => setWoNoFilter(e.target.value)}
+              />
+            </Grid>
           </ReportTableHeader>
-          <ReportDataGrid
+          <DataGrid
+            autoHeight
             columns={columns}
             getRowId={row => row.idIns}
-            minWidth={1400}
+            disableRowSelectionOnClick
+            sx={{ '& .MuiDataGrid-columnHeaders': { borderRadius: 0 } }}
             {...serverGridProps}
           />
         </Card>

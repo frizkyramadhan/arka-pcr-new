@@ -77,6 +77,8 @@ describe('normalizeEvalCodeForStorage', () => {
     expect(normalizeEvalCodeForStorage('Urgen')).toBe('Urgent')
     expect(normalizeEvalCodeForStorage('A')).toBe('A')
     expect(displaySosEvalCode('Atten')).toBe('Attention')
+    expect(displaySosEvalCode('Norma')).toBe('Normal')
+    expect(displaySosEvalCode('Urgen')).toBe('Urgent')
     expect(displaySosEvalCode('NAR')).toBe('NAR')
   })
 })

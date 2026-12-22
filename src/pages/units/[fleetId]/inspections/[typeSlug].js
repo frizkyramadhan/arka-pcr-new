@@ -26,6 +26,7 @@ import TableRowActions from 'src/@core/components/table-row-actions'
 // ** Utils
 import arkaApi from 'src/utils/arka-api'
 import { apiPath } from 'src/utils/base-path'
+import { conditionImportMessage } from 'src/utils/condition-import'
 
 // ** View Components
 import InspectionDrawer from 'src/views/pcr/inspections/InspectionDrawer'
@@ -39,6 +40,7 @@ import {
   isAllInspectionsSlug
 } from 'src/views/pcr/inspections/inspectionMeta'
 import SosRatingChip from 'src/views/pcr/forecasts/SosRatingChip'
+import { SapDocumentBadge } from 'src/views/pcr/sap'
 
 // ** Hooks
 import useCan from 'src/hooks/useCan'
@@ -65,6 +67,7 @@ const EquipmentInspectionPage = () => {
   const [loading, setLoading] = useState(true)
   const [ratingFilter, setRatingFilter] = useState('')
   const [componentFilter, setComponentFilter] = useState('')
+  const [woNoFilter, setWoNoFilter] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [selected, setSelected] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
@@ -87,6 +90,7 @@ const EquipmentInspectionPage = () => {
       if (typeMeta?.code) params.type = typeMeta.code
       if (ratingFilter) params.rating = ratingFilter
       if (componentFilter) params.idMod = componentFilter
+      if (woNoFilter) params.woNo = woNoFilter
 
       const [equipmentRes, inspectionRes] = await Promise.all([
         arkaApi.get(`/fleet/units/${fleetId}`),
@@ -127,7 +131,7 @@ const EquipmentInspectionPage = () => {
     } finally {
       setLoading(false)
     }
-  }, [fleetId, isAllTypes, typeMeta, ratingFilter, componentFilter, paginationModel.page, paginationModel.pageSize])
+  }, [fleetId, isAllTypes, typeMeta, ratingFilter, componentFilter, woNoFilter, paginationModel.page, paginationModel.pageSize])
 
   useEffect(() => {
     fetchData()
@@ -135,13 +139,14 @@ const EquipmentInspectionPage = () => {
 
   useEffect(() => {
     setPaginationModel(prev => ({ ...prev, page: 0 }))
-  }, [ratingFilter, componentFilter, typeSlug])
+  }, [ratingFilter, componentFilter, woNoFilter, typeSlug])
 
   const handleExport = async () => {
     const params = new URLSearchParams({ fleetUnitId: String(fleetId) })
     if (typeMeta?.code) params.set('type', typeMeta.code)
     if (ratingFilter) params.set('rating', ratingFilter)
     if (componentFilter) params.set('idMod', componentFilter)
+    if (woNoFilter) params.set('woNo', woNoFilter)
 
     const response = await fetch(apiPath(`/exports/inspections?${params}`))
     const blob = await response.blob()
@@ -151,6 +156,26 @@ const EquipmentInspectionPage = () => {
     link.download = isAllTypes ? `inspection-all-${fleetId}.xlsx` : `inspection-${typeSlug}-${fleetId}.xlsx`
     link.click()
     window.URL.revokeObjectURL(url)
+  }
+
+  const handleImport = async event => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('fleetUnitId', fleetId)
+    if (typeMeta?.code) formData.append('type', typeMeta.code)
+
+    try {
+      const { data } = await arkaApi.post('/imports/inspections', formData)
+      toast.success(conditionImportMessage(data, 'inspection record(s)'))
+      fetchData()
+    } catch (error) {
+      toast.error(error.response?.data?.error ?? 'Import failed')
+    } finally {
+      event.target.value = ''
+    }
   }
 
   const handleRowAction = useCallback(
@@ -252,6 +277,13 @@ const EquipmentInspectionPage = () => {
         renderCell: ({ row }) => <SosRatingChip rating={row.rating} />
       },
       {
+        flex: 0.14,
+        minWidth: 130,
+        field: 'woNo',
+        headerName: 'WO No.',
+        renderCell: ({ row }) => <SapDocumentBadge type='wo' docNum={row.woNo} />
+      },
+      {
         flex: 0.12,
         minWidth: 110,
         sortable: false,
@@ -345,15 +377,23 @@ const EquipmentInspectionPage = () => {
               typeSlug={typeSlug}
               ratingFilter={ratingFilter}
               componentFilter={componentFilter}
+              woNoFilter={woNoFilter}
               componentOptions={componentOptions}
               onTypeChange={handleTypeChange}
               onRatingChange={setRatingFilter}
               onComponentChange={setComponentFilter}
+              onWoNoChange={setWoNoFilter}
             />
             <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               <Button variant='tonal' color='secondary' onClick={handleExport}>
                 Export Excel
               </Button>
+              {canCreate ? (
+                <Button component='label' variant='tonal' color='secondary'>
+                  Import Excel
+                  <input hidden type='file' accept='.xlsx' onChange={handleImport} />
+                </Button>
+              ) : null}
               {canCreate && hasComponents ? (
                 <Button variant='contained' startIcon={<Icon icon='tabler:plus' />} onClick={openAddDrawer}>
                   Add Inspection
@@ -363,6 +403,7 @@ const EquipmentInspectionPage = () => {
           </Box>
           <DataGrid
             autoHeight
+            sx={{ '& .MuiDataGrid-columnHeaders': { borderRadius: 0 } }}
             rows={rows}
             rowCount={rowCount}
             columns={columns}

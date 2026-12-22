@@ -101,3 +101,9 @@ _Avoid_: damage code, a code list copied from a spreadsheet, a column on the bre
 **Component code**:
 Which system on the unit failed. SAP owns the list.
 _Avoid_: a spreadsheet component list, a PCR component
+
+### Condition
+
+**Condition work order**:
+An optional SAP work order number on one SOS sample or one Inspection. It is the Service Call document number, so the user can open that work order in SAP. Empty means the record is not linked.
+_Avoid_: Replacement WO, Breakdown work order, a required field

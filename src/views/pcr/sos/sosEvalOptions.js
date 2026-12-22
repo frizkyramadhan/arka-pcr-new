@@ -20,6 +20,13 @@ export function formatEvalCodeLabel(value) {
 
   const trimmed = String(value).trim()
   const match = SOS_EVAL_OPTIONS.find(option => option.toLowerCase() === trimmed.toLowerCase())
+  if (match) return match
 
-  return match ?? trimmed
+  // Import lama memotong eval ke 5 karakter: Norma, Atten, Urgen.
+  const lower = trimmed.toLowerCase()
+  if (lower.startsWith('norm')) return 'Normal'
+  if (lower.startsWith('atten')) return 'Attention'
+  if (lower.startsWith('urgen')) return 'Urgent'
+
+  return trimmed
 }
