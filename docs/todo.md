@@ -7,6 +7,7 @@
 
 ## Recently Completed (Dashboard Condition)
 
+- `[done] P1: Edit SOS dan Edit Inspection menampilkan Unit No yang bisa diganti jika unit awal salah [SosDialog; InspectionDrawer; pages/sos; pages/inspections; unit sos/inspection pages]` (completed: 2026-12-22)
 - `[done] P1: Dashboard Condition SOS/Inspection — /dashboards/condition, KPI periode, snapshot condition, filter Period/MTD/YTD/Site, auto refresh [lib/condition/dashboard.ts; dashboard-db; /api/dashboard/condition; pages/dashboards/condition]` (completed: 2026-12-22)
 - `[done] P1: Buka Inspection All Site dari dashboard tidak lagi overlay Axios 500 — useServerDataGrid menangkap gagal fetch; GET /api/inspections mengembalikan JSON error [useServerDataGrid; api/inspections]` (completed: 2026-12-22)
 

@@ -106,6 +106,7 @@ const InspectionDrawer = ({
   inspectionType = null,
   latestHmUnit = null,
   unitOptions = null,
+  unitNo = null,
   onUnitChange = null,
   onSaved
 }) => {
@@ -126,12 +127,16 @@ const InspectionDrawer = ({
     reset,
     control,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors }
   } = useForm({
     defaultValues: buildDefaultValues(inspectionType, latestHmUnit),
     mode: 'onChange',
     resolver: yupResolver(buildSchema())
   })
+
+  const selectedIdMod = watch('idMod')
 
   const componentOptions = useMemo(() => {
     const sorted = [...policies].sort((a, b) =>
@@ -149,6 +154,21 @@ const InspectionDrawer = ({
     return sorted
   }, [policies, isEdit, inspection?.idMod])
 
+  const unitSelectOptions = useMemo(() => {
+    const list = Array.isArray(unitOptions) ? [...unitOptions] : []
+    const currentId = fleetUnitId ? String(fleetUnitId) : ''
+
+    if (currentId && !list.some(unit => String(unit.id) === currentId)) {
+      list.unshift({
+        id: currentId,
+        unit_no: unitNo || inspection?.unitNo || currentId,
+        description: ''
+      })
+    }
+
+    return list
+  }, [unitOptions, fleetUnitId, unitNo, inspection?.unitNo])
+
   useEffect(() => {
     if (!open) {
       attachmentsRef.current?.clearPending?.()
@@ -156,18 +176,25 @@ const InspectionDrawer = ({
       return
     }
 
-    const nextValues = isEdit
-      ? mapInspectionToForm(inspection)
-      : {
-          ...buildDefaultValues(inspectionType, latestHmUnit),
-          type: inspectionType ?? ''
-        }
+    if (isEdit) return
+
+    const nextValues = {
+      ...buildDefaultValues(inspectionType, latestHmUnit),
+      type: inspectionType ?? ''
+    }
     woNoDraftRef.current = nextValues.woNo ?? ''
     reset(nextValues)
-    if (!isEdit) {
-      attachmentsRef.current?.clearPending?.()
-    }
-  }, [open, inspection, isEdit, inspectionType, latestHmUnit, fleetUnitId, reset])
+    attachmentsRef.current?.clearPending?.()
+  }, [open, isEdit, inspectionType, latestHmUnit, fleetUnitId, reset])
+
+  // Edit: isi form dari record saat drawer dibuka. Ganti unit tidak boleh mereset isian.
+  useEffect(() => {
+    if (!open || !isEdit) return
+
+    const nextValues = mapInspectionToForm(inspection)
+    woNoDraftRef.current = nextValues.woNo ?? ''
+    reset(nextValues)
+  }, [open, isEdit, inspection, reset])
 
   useEffect(() => {
     if (!fleetModelId || !open) {
@@ -181,6 +208,14 @@ const InspectionDrawer = ({
       .then(res => setPolicies(extractModelComponents(res.data)))
       .catch(() => setPolicies([]))
   }, [fleetModelId, open])
+
+  useEffect(() => {
+    if (!open || !selectedIdMod || policies.length === 0) return
+
+    if (!policies.some(item => String(item.idMod) === String(selectedIdMod))) {
+      setValue('idMod', '')
+    }
+  }, [open, policies, selectedIdMod, setValue])
 
   const handleClose = () => {
     attachmentsRef.current?.clearPending?.()
@@ -274,15 +309,15 @@ const InspectionDrawer = ({
       </Header>
       <Box sx={{ p: theme => theme.spacing(0, 6, 6) }}>
         <form onSubmit={handleSubmit(onSubmit)}>
-          {Array.isArray(unitOptions) && !isEdit ? (
+          {Array.isArray(unitOptions) && (!isEdit || onUnitChange) ? (
             <SearchableSelect
               sx={{ mb: 4 }}
-              label='Unit'
+              label={isEdit ? 'Unit No' : 'Unit'}
               value={fleetUnitId ? String(fleetUnitId) : ''}
               onChange={event => onUnitChange?.(event.target.value)}
               options={[
                 { value: '', label: 'Select unit', disabled: true },
-                ...unitOptions.map(unit => ({
+                ...unitSelectOptions.map(unit => ({
                   value: String(unit.id),
                   label: `${unit.unit_no}${unit.description ? ` — ${unit.description}` : ''}`
                 }))

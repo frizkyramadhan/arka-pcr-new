@@ -366,6 +366,7 @@ const InspectionListPage = () => {
         inspectionType={null}
         latestHmUnit={dialogUnit?.latest_hm_unit ?? null}
         unitOptions={equipments}
+        unitNo={dialogUnit?.unit_no ?? selected?.unitNo ?? null}
         onUnitChange={handleDialogUnitChange}
         onSaved={reload}
       />

@@ -178,6 +178,7 @@ const SosDialog = ({
   fleetModelId,
   latestHmUnit = null,
   unitOptions = null,
+  unitNo = null,
   onUnitChange = null,
   onSaved
 }) => {
@@ -206,19 +207,41 @@ const SosDialog = ({
     return sorted
   }, [policies, isEdit, record?.idMod])
 
-  useEffect(() => {
-    if (!open) return
+  const unitSelectOptions = useMemo(() => {
+    const list = Array.isArray(unitOptions) ? [...unitOptions] : []
+    const currentId = fleetUnitId ? String(fleetUnitId) : ''
 
-    if (isEdit) {
-      const next = mapSosToForm(record, latestHmUnit)
-      setForm(next)
-      woNoDraftRef.current = next.woNo ?? ''
-    } else {
-      setForm(emptyForm(latestHmUnit))
-      woNoDraftRef.current = ''
+    if (currentId && !list.some(unit => String(unit.id) === currentId)) {
+      list.unshift({
+        id: currentId,
+        unit_no: unitNo || record?.unitNo || currentId,
+        description: ''
+      })
     }
+
+    return list
+  }, [unitOptions, fleetUnitId, unitNo, record?.unitNo])
+
+  // Edit: isi form dari record saat dialog dibuka. Ganti unit tidak boleh mereset isian.
+  useEffect(() => {
+    if (!open || !isEdit) return
+
+    const next = mapSosToForm(record, latestHmUnit)
+    setForm(next)
+    woNoDraftRef.current = next.woNo ?? ''
     setTab(0)
-  }, [open, record, isEdit, latestHmUnit, fleetUnitId])
+
+    // latestHmUnit sengaja di luar deps supaya ganti unit tidak menimpa form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, record, isEdit])
+
+  useEffect(() => {
+    if (!open || isEdit) return
+
+    setForm(emptyForm(latestHmUnit))
+    woNoDraftRef.current = ''
+    setTab(0)
+  }, [open, isEdit, latestHmUnit, fleetUnitId])
 
   useEffect(() => {
     if (!fleetModelId || !open) {
@@ -232,6 +255,14 @@ const SosDialog = ({
       .then(res => setPolicies(extractModelComponents(res.data)))
       .catch(() => setPolicies([]))
   }, [fleetModelId, open])
+
+  useEffect(() => {
+    if (!open || !form.idMod || policies.length === 0) return
+
+    if (!policies.some(item => String(item.idMod) === String(form.idMod))) {
+      setForm(prev => ({ ...prev, idMod: '' }))
+    }
+  }, [open, policies, form.idMod])
 
   const activeGroup = GROUPS[tab]
 
@@ -437,15 +468,15 @@ const SosDialog = ({
       </DialogTitle>
 
       <DialogContent dividers sx={{ pt: theme => `${theme.spacing(4)} !important` }}>
-        {Array.isArray(unitOptions) && !isEdit ? (
+        {Array.isArray(unitOptions) && (!isEdit || onUnitChange) ? (
           <SearchableSelect
             sx={{ mb: 4 }}
-            label='Unit'
+            label={isEdit ? 'Unit No' : 'Unit'}
             value={fleetUnitId ? String(fleetUnitId) : ''}
             onChange={event => onUnitChange?.(event.target.value)}
             options={[
               { value: '', label: 'Select unit', disabled: true },
-              ...unitOptions.map(unit => ({
+              ...unitSelectOptions.map(unit => ({
                 value: String(unit.id),
                 label: `${unit.unit_no}${unit.description ? ` — ${unit.description}` : ''}`
               }))

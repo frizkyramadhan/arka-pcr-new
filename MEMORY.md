@@ -18,6 +18,7 @@
 - Tabel SOS/Inspection sebelumnya memakai `ReportDataGrid` dengan `minWidth` di seluruh grid, sehingga pagination ikut melebar dan terpotong saat scroll horizontal. Sekarang memakai `DataGrid` seperti Forecast/Breakdown: kolom yang di-scroll, pagination tetap di lebar card.
 - Dashboard Condition ada di `/dashboards/condition` (menu Dashboard → Condition). SOS/Inspection mengikuti Period + MTD/YTD + Site seperti DMBD. Snapshot Condition selalu status saat ini. Route dijaga `anyOf` sos/inspections/reports/units supaya tidak tertelan prefix `/dashboards` → `maintenance-dashboard.read`. Sample SOS terakhir di data lokal ada di 2025; jika bulan berjalan kosong, halaman loncat sekali ke bulan data terakhir.
 - Buka `/inspections` dari dashboard All Site sempat menampilkan Unhandled Runtime Error Axios 500. `useServerDataGrid` tidak menangkap gagalnya GET list, jadi overlay Next muncul. Dev server juga sempat OOM lalu restart saat compile `/inspections`. Hook sekarang menelan error fetch; GET `/api/inspections` mengembalikan JSON 500.
+- Edit SOS dan Edit Inspection sebelumnya menyembunyikan unit karena dropdown Unit hanya tampil saat Add. Form edit sekarang menampilkan **Unit No** sebagai dropdown yang bisa diganti, karena unit bisa salah dipilih saat input awal. Ganti unit memuat ulang komponen model baru; PUT sudah menerima `fleetUnitId`.
 
 
 ## 2026-12-10 — SOS eval panjang (Urgent/Attention) hilang + recompute sos_rating
