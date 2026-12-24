@@ -1,5 +1,16 @@
 # Project Memory — APMS (ARKA Plant Management System)
 
+## 2026-12-24 — Import SOS/Inspection menampilkan error lengkap
+
+- Import sebelumnya hanya toast `Import failed` atau `No valid rows imported`. Error baris seperti `invalid data` atau unit/komponen tidak ketemu tidak muncul di layar. Sekarang dialog hasil menampilkan semua error: baris, unit, komponen, kolom, nilai, dan pesan. Daftar itu juga bisa diunduh.
+- Nilai angka yang tidak valid, Evaluation Code yang tidak dikenali, dan WO tanpa digit ditolak dengan pesan kolom, tidak dilewati diam-diam.
+
+## 2026-12-24 — Import SOS mengisi kolom duplikat; eval form tidak default A
+
+- Import ulang sebelumnya melewati record yang sudah ada, jadi Evaluation Code dan kolom lain yang kosong tidak terisi dari file.
+- Duplikat SOS: unit + komponen + tanggal sample + lab no. Duplikat Inspection: unit + komponen + type + tanggal. Jika cocok dan user punya `*.update`, kolom yang terisi di file ditulis ke record itu. Sel kosong tidak menghapus nilai lama. Re-import file yang sama tetap tidak membuat baris baru.
+- Form Add/Edit SOS: Evaluation Code diawali **Select Code**. Record yang eval-nya kosong tidak lagi tampil sebagai `A`. Submit wajib memilih kode.
+
 ## 2026-12-22 — Menu Condition: SOS dan Inspection
 
 - SOS dan Inspection sebelumnya hanya di Reports (baca) dan tab unit. Menu **Condition** membuka `/sos` dan `/inspections` untuk kerja operasional.

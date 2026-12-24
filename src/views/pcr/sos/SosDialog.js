@@ -105,7 +105,7 @@ const emptyForm = latestHmUnit => ({
   oilType: '',
   hOil: '',
   hUnit: latestHmUnit != null ? String(latestHmUnit) : '',
-  evalCode: 'A',
+  evalCode: '',
   woNo: '',
   recommendation: '',
   oilChange: 'false',
@@ -359,6 +359,12 @@ const SosDialog = ({
       return
     }
 
+    if (!form.evalCode) {
+      toast.error('Evaluation Code is required')
+
+      return
+    }
+
     setSaving(true)
     try {
       const payload = buildPayload()
@@ -414,12 +420,17 @@ const SosDialog = ({
     }
 
     if (field.select) {
+      const options =
+        field.name === 'evalCode'
+          ? [{ value: '', label: 'Select Code' }, ...field.select.map(option => ({ value: option, label: option }))]
+          : field.select.map(option => ({ value: option, label: option }))
+
       return (
         <SearchableSelect
           label={field.label}
           value={form[field.name]}
           onChange={handleChange(field.name)}
-          options={field.select.map(option => ({ value: option, label: option }))}
+          options={options}
           disableClearable
         />
       )
