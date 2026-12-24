@@ -20,12 +20,13 @@ import PageHeader from 'src/@core/components/page-header'
 import TableRowActions from 'src/@core/components/table-row-actions'
 
 import arkaApi from 'src/utils/arka-api'
-import { conditionImportMessage } from 'src/utils/condition-import'
+import { submitConditionImport } from 'src/utils/condition-import'
 import { downloadExport } from 'src/utils/export-download'
 
 import useCan from 'src/hooks/useCan'
 import useReportPage from 'src/hooks/useReportPage'
 
+import ConditionImportResultDialog from 'src/views/pcr/condition/ConditionImportResultDialog'
 import InspectionDrawer from 'src/views/pcr/inspections/InspectionDrawer'
 import InspectionPhotosDialog from 'src/views/pcr/inspections/InspectionPhotosDialog'
 import { INSPECTION_TYPE_LABELS } from 'src/views/pcr/inspections/inspectionMeta'
@@ -56,6 +57,7 @@ const InspectionListPage = () => {
   const [insDateFrom, setInsDateFrom] = useState('')
   const [insDateTo, setInsDateTo] = useState('')
   const [woNoFilter, setWoNoFilter] = useState('')
+  const [importResult, setImportResult] = useState(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [selected, setSelected] = useState(null)
   const [dialogUnit, setDialogUnit] = useState(null)
@@ -115,11 +117,14 @@ const InspectionListPage = () => {
     if (typeFilter) formData.append('type', typeFilter)
 
     try {
-      const { data } = await arkaApi.post('/imports/inspections', formData)
-      toast.success(conditionImportMessage(data, 'inspection record(s)'))
-      reload()
-    } catch (error) {
-      toast.error(error.response?.data?.error ?? 'Import failed')
+      await submitConditionImport({
+        url: '/imports/inspections',
+        formData,
+        noun: 'inspection record(s)',
+        reload,
+        showResult: setImportResult,
+        toast
+      })
     } finally {
       event.target.value = ''
     }
@@ -356,6 +361,13 @@ const InspectionListPage = () => {
           />
         </Card>
       </Grid>
+
+      <ConditionImportResultDialog
+        open={Boolean(importResult)}
+        result={importResult}
+        title='Inspection import result'
+        onClose={() => setImportResult(null)}
+      />
 
       <InspectionDrawer
         open={drawerOpen}

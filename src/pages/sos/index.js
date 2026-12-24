@@ -18,7 +18,7 @@ import PageHeader from 'src/@core/components/page-header'
 import TableRowActions from 'src/@core/components/table-row-actions'
 
 import arkaApi from 'src/utils/arka-api'
-import { conditionImportMessage } from 'src/utils/condition-import'
+import { submitConditionImport } from 'src/utils/condition-import'
 import { downloadExport } from 'src/utils/export-download'
 
 import useCan from 'src/hooks/useCan'
@@ -27,6 +27,7 @@ import useReportPage from 'src/hooks/useReportPage'
 import SosRatingChip from 'src/views/pcr/forecasts/SosRatingChip'
 import ReportTableHeader from 'src/views/pcr/reports/ReportTableHeader'
 import { buildSosReportColumns } from 'src/views/pcr/reports/reportGridColumns'
+import ConditionImportResultDialog from 'src/views/pcr/condition/ConditionImportResultDialog'
 import SosDialog from 'src/views/pcr/sos/SosDialog'
 import { SOS_EVAL_OPTIONS } from 'src/views/pcr/sos/sosEvalOptions'
 import { buildSosActions } from 'src/views/pcr/sos/sosRowActions'
@@ -49,6 +50,7 @@ const SosListPage = () => {
   const [dialogUnit, setDialogUnit] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [importResult, setImportResult] = useState(null)
 
   const domainFilterParams = useMemo(() => {
     const params = {}
@@ -100,11 +102,14 @@ const SosListPage = () => {
     if (fleetUnitId) formData.append('fleetUnitId', fleetUnitId)
 
     try {
-      const { data } = await arkaApi.post('/imports/sos', formData)
-      toast.success(conditionImportMessage(data, 'SOS record(s)'))
-      reload()
-    } catch (error) {
-      toast.error(error.response?.data?.error ?? 'Import failed')
+      await submitConditionImport({
+        url: '/imports/sos',
+        formData,
+        noun: 'SOS record(s)',
+        reload,
+        showResult: setImportResult,
+        toast
+      })
     } finally {
       event.target.value = ''
     }
@@ -307,6 +312,13 @@ const SosListPage = () => {
         unitNo={dialogUnit?.unit_no ?? selected?.unitNo ?? null}
         onUnitChange={handleDialogUnitChange}
         onSaved={reload}
+      />
+
+      <ConditionImportResultDialog
+        open={Boolean(importResult)}
+        result={importResult}
+        title='SOS import result'
+        onClose={() => setImportResult(null)}
       />
 
       <DeleteConfirmDialog

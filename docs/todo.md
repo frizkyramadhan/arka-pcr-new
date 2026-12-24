@@ -1,9 +1,15 @@
 **Purpose**: Track current work and immediate priorities for APMS (ARKA Plant Management System)
-**Last Updated**: 2026-12-22
+**Last Updated**: 2026-12-24
 
 ## Working On Next
 
 - _(kosong)_
+
+## Recently Completed (SOS import fill + eval Select Code)
+
+- `[done] P1: Import SOS/Inspection menampilkan error lengkap per baris: row, unit, component, kolom, nilai, pesan [imports/sos; imports/inspections; ConditionImportResultDialog]` (completed: 2026-12-24)
+- `[done] P1: Import SOS/Inspection mengisi kolom dari file; duplikat dicek unit+komponen+tanggal+lab/type lalu record yang sudah ada di-update [imports/sos; imports/inspections; import-merge]` (completed: 2026-12-24)
+- `[done] P1: Form Add/Edit SOS Evaluation Code mulai dari Select Code, tidak otomatis A [SosDialog]` (completed: 2026-12-24)
 
 ## Recently Completed (Dashboard Condition)
 

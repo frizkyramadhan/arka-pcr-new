@@ -1,5 +1,5 @@
 **Purpose**: Record technical decisions and rationale for future reference
-**Last Updated**: 2026-10-13
+**Last Updated**: 2026-12-24
 
 # Technical Decision Records - APMS
 
@@ -12,6 +12,16 @@
 **Decision**: Brand **APMS** (ARKA Plant Management System); `NEXT_PUBLIC_BASE_PATH=/apms`; AUTH_URL/NEXTAUTH_URL ikut `/apms`. Istilah modul PCR (BA PCR, PCR Forecast) tetap. Docker service `arka-pcr` dan DB `arka_pcr_new` ditunda rename.
 
 **Consequences**: Rebuild/restart setelah ubah basePath; nginx production perlu `location /apms/` + redirect legacy `/arka-pcr/`.
+
+### Decision: Import SOS/Inspection mengisi ulang record duplikat - 2026-12-24
+
+**Context**: Import sebelumnya melewati baris yang sudah ada. Re-import file yang sama atau file yang kolomnya baru diisi tidak mengubah Evaluation Code atau kolom lain yang kosong.
+
+**Decision**: Duplikat dikenali dari beberapa kolom identitas (SOS: unit, komponen, tanggal, lab no; Inspection: unit, komponen, type, tanggal). Jika record sudah ada dan user punya permission update, kolom yang terisi di file ditulis ke record itu. Sel kosong tidak menghapus nilai lama.
+
+**Alternatives**: Tetap skip duplikat; atau anggap duplikat hanya jika semua kolom sama, lalu insert baris baru.
+
+**Consequences**: Re-import dapat memperbaiki record yang kolomnya kosong. User yang hanya punya create tetap melewati duplikat. Form SOS tidak lagi mengisi Evaluation Code dengan `A` secara otomatis. Error import ditampilkan lengkap per baris di dialog hasil, termasuk kolom dan nilai yang gagal.
 
 ## Decision Template
 

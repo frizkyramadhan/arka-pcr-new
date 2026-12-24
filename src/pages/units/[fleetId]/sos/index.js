@@ -26,7 +26,7 @@ import TableRowActions from 'src/@core/components/table-row-actions'
 // ** Utils
 import arkaApi from 'src/utils/arka-api'
 import { apiPath } from 'src/utils/base-path'
-import { conditionImportMessage } from 'src/utils/condition-import'
+import { submitConditionImport } from 'src/utils/condition-import'
 import { formatDisplayDate } from 'src/utils/date-format'
 import { filterUnitsByScope } from 'src/utils/project-scope'
 import { unwrapListPayload } from 'src/utils/unwrap-list-payload'
@@ -35,6 +35,7 @@ import { unwrapListPayload } from 'src/utils/unwrap-list-payload'
 import { extractModelComponents, toComponentSelectOptions } from 'src/views/pcr/inspections/componentOptions'
 import SosRatingChip from 'src/views/pcr/forecasts/SosRatingChip'
 import { SapDocumentBadge } from 'src/views/pcr/sap'
+import ConditionImportResultDialog from 'src/views/pcr/condition/ConditionImportResultDialog'
 import SosDialog from 'src/views/pcr/sos/SosDialog'
 import SosFilters from 'src/views/pcr/sos/SosFilters'
 import { buildSosActions } from 'src/views/pcr/sos/sosRowActions'
@@ -67,6 +68,7 @@ const EquipmentSosPage = () => {
   const [dialogUnit, setDialogUnit] = useState(null)
   const [unitOptions, setUnitOptions] = useState([])
   const [deleteTarget, setDeleteTarget] = useState(null)
+  const [importResult, setImportResult] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 })
 
@@ -165,11 +167,14 @@ const EquipmentSosPage = () => {
     formData.append('fleetUnitId', fleetId)
 
     try {
-      const { data } = await arkaApi.post('/imports/sos', formData)
-      toast.success(conditionImportMessage(data, 'SOS record(s)'))
-      fetchData()
-    } catch (error) {
-      toast.error(error.response?.data?.error ?? 'Import failed')
+      await submitConditionImport({
+        url: '/imports/sos',
+        formData,
+        noun: 'SOS record(s)',
+        reload: fetchData,
+        showResult: setImportResult,
+        toast
+      })
     } finally {
       event.target.value = ''
     }
@@ -390,6 +395,13 @@ const EquipmentSosPage = () => {
           />
         </Card>
       </Grid>
+
+      <ConditionImportResultDialog
+        open={Boolean(importResult)}
+        result={importResult}
+        title='SOS import result'
+        onClose={() => setImportResult(null)}
+      />
 
       <SosDialog
         open={drawerOpen}
